@@ -32,7 +32,12 @@ export function VikasPaymentDialog({
   price: string;
   credits: string;
   terms: string;
-  options: { id: StudioPaymentProvider; label: string; description: string }[];
+  options: {
+    id: StudioPaymentProvider;
+    label: string;
+    description: string;
+    price?: string;
+  }[];
   pendingProvider?: StudioPaymentProvider;
   error?: string;
   onSelect: (provider: StudioPaymentProvider) => void;
@@ -76,6 +81,9 @@ export function VikasPaymentDialog({
                     {option.description}
                   </span>
                 </span>
+                {option.price && (
+                  <span className="shrink-0 font-semibold">{option.price}</span>
+                )}
                 {pendingProvider === option.id ? (
                   <LoaderCircle
                     className="size-4 animate-spin"

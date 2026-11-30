@@ -1,3 +1,12 @@
+## 2026-11-30 — INR one-time Stripe checkout
+
+India visitors can buy a single video for ₹379 and one-time Starter, Creator,
+and Studio credit packs for ₹849, ₹2,749, and ₹7,499 through Stripe. The
+pricing page and studio use the same fixed quote as Stripe Checkout. Cloudflare's
+visitor country determines the quote. PayPal and subscriptions keep
+their existing USD catalog prices. Paid orders grant credits or video allowance
+after the provider confirms settlement. No migration is required.
+
 ## 2026-11-27 — Microsoft Clarity
 
 - Set the public project ID in Admin → Settings → Analytics → Microsoft Clarity or via `CLARITY_PROJECT_ID` in the server environment. An empty ID disables the tag. The Vikas Worker has its own production ID in `deploy/cloudflare.json`.

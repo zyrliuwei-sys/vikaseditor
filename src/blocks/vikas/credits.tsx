@@ -7,7 +7,7 @@ import { useSession } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
 import { apiGet } from '@/lib/api-client';
 import { trackMarketingEvent } from '@/lib/marketing-analytics';
-import { formatStudioPrice } from '@/lib/studio-payment';
+import { formatStudioPrice, studioPlanPrice } from '@/lib/studio-payment';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { useStudioCheckout } from '@/hooks/use-studio-checkout';
@@ -28,6 +28,9 @@ export function VikasCredits() {
   });
   const { plans } = payment;
   const videoOffer = plans.data?.videoOffer;
+  const showUsdRate =
+    billing === 'subscription' ||
+    !Object.keys(plans.data?.regionalPrices ?? {}).length;
 
   useEffect(() => {
     trackMarketingEvent('pricing_viewed');
@@ -97,7 +100,11 @@ export function VikasCredits() {
             onClick={() => buy(videoOffer.productId)}
           >
             {m['vikas.studio.buy_video']({
-              price: formatStudioPrice(videoOffer, getLocale()),
+              price: formatStudioPrice(
+                studioPlanPrice(videoOffer, plans.data),
+                getLocale(),
+                true
+              ),
             })}
             <ArrowRight size={16} />
           </button>
@@ -123,7 +130,9 @@ export function VikasCredits() {
           {m['vikas.pricing.monthly']()}
         </button>
       </div>
-      <p className="vikas-pricing-rate">{m['vikas.pricing.rate']()}</p>
+      {showUsdRate && (
+        <p className="vikas-pricing-rate">{m['vikas.pricing.rate']()}</p>
+      )}
       {plans.isPending && <p role="status">{m['vikas.pricing.loading']()}</p>}
       {plans.isError && (
         <p role="alert" className="vikas-credit-status">
@@ -146,7 +155,10 @@ export function VikasCredits() {
                 m['vikas.pricing.creator'](),
                 m['vikas.pricing.studio'](),
               ][index],
-              price: formatStudioPrice(p, getLocale()),
+              price: formatStudioPrice(
+                studioPlanPrice(p, plans.data),
+                getLocale()
+              ),
               period:
                 billing === 'subscription'
                   ? m['vikas.pricing.per_month']()

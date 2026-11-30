@@ -4,12 +4,16 @@ import { apiPost } from './api-client';
 
 export type StudioPaymentProvider = 'stripe' | 'paypal';
 
+export type StudioPrice = { amount: number; currency: string };
+
 export interface StudioPaymentPlans {
   products: PricingProduct[];
   providers: StudioPaymentProvider[];
   /** Default provider, retained for clients loaded before the selector shipped. */
   provider: StudioPaymentProvider | null;
   videoOffer?: PricingProduct | null;
+  /** Alternate Stripe quotes for the requesting visitor, keyed by product. */
+  regionalPrices?: Record<string, StudioPrice>;
 }
 
 export async function startStudioCheckout(
@@ -17,7 +21,8 @@ export async function startStudioCheckout(
   provider: StudioPaymentProvider,
   locale: string,
   redirect: string,
-  cancelRedirect?: string
+  cancelRedirect?: string,
+  expectedPrice?: StudioPrice
 ) {
   const result = await apiPost<{
     checkout_url: string;
@@ -28,19 +33,40 @@ export async function startStudioCheckout(
     locale,
     redirect,
     cancel_redirect: cancelRedirect,
+    expected_price: expectedPrice,
   });
   if (result.payment_provider !== provider)
     throw new Error('Payment method changed');
   return studioCheckoutUrl(result.checkout_url, provider);
 }
 
-export function formatStudioPrice(plan: PricingProduct, locale: string) {
-  return new Intl.NumberFormat(locale, {
+export function studioPlanPrice(
+  plan: PricingProduct,
+  plans: StudioPaymentPlans | undefined,
+  provider?: StudioPaymentProvider
+): StudioPrice {
+  const price =
+    provider === 'paypal' ? undefined : plans?.regionalPrices?.[plan.productId];
+  return price ?? { amount: plan.priceInCents, currency: plan.currency };
+}
+
+export function formatStudioPrice(
+  price: StudioPrice,
+  locale: string,
+  explicitUsd = false
+) {
+  const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: plan.currency,
+    currency: price.currency,
     currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: plan.priceInCents % 100 === 0 ? 0 : 2,
-  }).format(plan.priceInCents / 100);
+    minimumFractionDigits: price.amount % 100 === 0 ? 0 : 2,
+  });
+  if (!explicitUsd || price.currency !== 'usd')
+    return formatter.format(price.amount / 100);
+  return formatter
+    .formatToParts(price.amount / 100)
+    .map(({ type, value }) => (type === 'currency' ? 'US$' : value))
+    .join('');
 }
 
 /** Only redirect to the selected provider's hosted checkout, never a supplied lookalike. */

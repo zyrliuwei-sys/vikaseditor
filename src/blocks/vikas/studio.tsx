@@ -38,7 +38,7 @@ import {
   restoreStudioDraft,
   saveStudioDraft,
 } from '@/lib/studio-draft';
-import { formatStudioPrice } from '@/lib/studio-payment';
+import { formatStudioPrice, studioPlanPrice } from '@/lib/studio-payment';
 import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
@@ -336,7 +336,13 @@ export function VikasStudio({
   const imageOffer = payment.plans.data?.products.find(
     (product) => product.productId === 'vikas_starter_once'
   );
-  const videoPrice = videoOffer && formatStudioPrice(videoOffer, getLocale());
+  const videoPrice =
+    videoOffer &&
+    formatStudioPrice(
+      studioPlanPrice(videoOffer, payment.plans.data),
+      getLocale(),
+      true
+    );
   const canChoosePayment = Boolean(payment.plans.data?.providers.length);
 
   function saveDraft(
@@ -1147,7 +1153,10 @@ export function VikasStudio({
                           m['vikas.studio.buy_image_credits']({
                             count:
                               imageOffer.credits.toLocaleString(getLocale()),
-                            price: formatStudioPrice(imageOffer, getLocale()),
+                            price: formatStudioPrice(
+                              studioPlanPrice(imageOffer, payment.plans.data),
+                              getLocale()
+                            ),
                           })}
                     </span>
                     <ArrowRight size={18} />

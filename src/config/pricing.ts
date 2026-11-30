@@ -2,8 +2,8 @@
  * Authoritative pricing catalog.
  *
  * The checkout API uses this as the SOURCE OF TRUTH for price/credits/duration.
- * Any price, credits, or plan info sent by the client is IGNORED — only the
- * product_id is honored, and everything else is looked up here.
+ * The client can confirm a displayed quote. Only the catalog determines the
+ * amount charged, the credits granted, and the plan.
  *
  * To change pricing, edit this file and redeploy. Admin UI cannot alter prices.
  */
@@ -33,6 +33,8 @@ export type PricingProduct = {
    * never reused across currencies.
    */
   cnyPriceInCents?: number;
+  /** Fixed Stripe price in paise for customers in India. */
+  inrPriceInPaise?: number;
   credits: number;
   creditsValidDays?: number;
   plan?: PricingPlanInfo;
@@ -56,6 +58,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 399,
     currency: 'usd',
+    inrPriceInPaise: 37_900,
     credits: GENERATION_CATALOG.video.credits,
     creditsValidDays: 0,
     kind: 'video_pass',
@@ -68,6 +71,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 900,
     currency: 'usd',
+    inrPriceInPaise: 84_900,
     credits: 900,
     creditsValidDays: 0,
   },
@@ -79,6 +83,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 2900,
     currency: 'usd',
+    inrPriceInPaise: 274_900,
     credits: 2900,
     creditsValidDays: 0,
   },
@@ -90,6 +95,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 7900,
     currency: 'usd',
+    inrPriceInPaise: 749_900,
     credits: 7900,
     creditsValidDays: 0,
   },

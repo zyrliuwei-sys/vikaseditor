@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { resolveCharge } from '@/server/payment/charge';
-import { selectStudioPaymentProvider } from '@/server/payment/storefront';
+import {
+  matchesStudioPrice,
+  selectStudioPaymentProvider,
+  studioRegionalPrice,
+} from '@/server/payment/storefront';
 
 import { getAuth } from '@/core/auth';
 import { getPricingProduct } from '@/config/pricing';
@@ -53,9 +57,15 @@ async function POST({ request }: { request: Request }) {
     });
     if (userLimited) return userLimited;
 
-    const body = await request.json().catch(() => ({}));
-    const { product_id, payment_provider, redirect, cancel_redirect, locale } =
-      body;
+    const body = (await request.json().catch(() => ({}))) ?? {};
+    const {
+      product_id,
+      payment_provider,
+      redirect,
+      cancel_redirect,
+      locale,
+      expected_price,
+    } = body;
 
     if (!product_id || typeof product_id !== 'string') {
       return respErr('Missing product_id');
@@ -86,13 +96,30 @@ async function POST({ request }: { request: Request }) {
       );
     const selectedProvider = studioProvider || payment_provider;
     stage = 'price';
-    const charge = await resolveCharge({
-      product,
-      paymentProvider: selectedProvider,
-      userId: session.user.id,
-      configs,
-    });
+    // An older tab can still buy at its displayed USD price. New tabs must
+    // confirm the server quote for their selected payment method.
+    const quotedPurchase =
+      studioProvider &&
+      product.inrPriceInPaise !== undefined &&
+      expected_price !== undefined;
+    const charge = quotedPurchase
+      ? (studioRegionalPrice(product, studioProvider, request) ?? {
+          amount: product.priceInCents,
+          currency: product.currency,
+        })
+      : await resolveCharge({
+          product,
+          paymentProvider: selectedProvider,
+          userId: session.user.id,
+          configs,
+        });
     if ('error' in charge) return respErr(charge.error);
+    if (quotedPurchase && !matchesStudioPrice(expected_price, charge)) {
+      return respErr(
+        'The price has changed. Review the updated price and try again.',
+        { status: 409 }
+      );
+    }
     const chargeAmount = charge.amount;
     const currency = charge.currency;
 

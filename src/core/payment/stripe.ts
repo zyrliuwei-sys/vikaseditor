@@ -69,7 +69,7 @@ export class StripeProvider implements PaymentProvider {
       const priceData: Stripe.Checkout.SessionCreateParams.LineItem.PriceData =
         {
           currency: order.price.currency,
-          unit_amount: order.price.amount, // unit: cents
+          unit_amount: order.price.amount, // smallest currency unit
           product_data: {
             name: order.description || '',
           },
@@ -145,6 +145,8 @@ export class StripeProvider implements PaymentProvider {
       // If currency is CNY, enable WeChat Pay and Alipay (only for one-time payments)
       // Note: WeChat Pay and Alipay through Stripe only supports one-time payments, not subscriptions
       const currency = order.price.currency.toLowerCase();
+      if (currency === 'inr')
+        sessionParams.adaptive_pricing = { enabled: false };
       if (currency === 'cny' && order.type === PaymentType.ONE_TIME) {
         // Enable WeChat Pay and Alipay for CNY one-time payments
         sessionParams.payment_method_types = [];

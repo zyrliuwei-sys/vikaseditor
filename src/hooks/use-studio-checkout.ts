@@ -6,8 +6,10 @@ import { apiGet } from '@/lib/api-client';
 import { trackMarketingEvent } from '@/lib/marketing-analytics';
 import {
   startStudioCheckout,
+  studioPlanPrice,
   type StudioPaymentPlans,
   type StudioPaymentProvider,
+  type StudioPrice,
 } from '@/lib/studio-payment';
 import { track } from '@/lib/track';
 import { getLocale } from '@/paraglide/runtime.js';
@@ -35,9 +37,11 @@ export function useStudioCheckout({
     mutationFn: async ({
       productId,
       provider,
+      expectedPrice,
     }: {
       productId: string;
       provider: StudioPaymentProvider;
+      expectedPrice?: StudioPrice;
     }) => {
       await prepare?.();
       return startStudioCheckout(
@@ -45,7 +49,8 @@ export function useStudioCheckout({
         provider,
         getLocale(),
         redirect,
-        cancelRedirect
+        cancelRedirect,
+        expectedPrice
       );
     },
     onSuccess: (url, { productId, provider }) => {
@@ -85,7 +90,14 @@ export function useStudioCheckout({
     chooseProvider(provider: StudioPaymentProvider) {
       if (!selectedPlan || lock.current) return;
       lock.current = true;
-      checkout.mutate({ productId: selectedPlan.productId, provider });
+      checkout.mutate({
+        productId: selectedPlan.productId,
+        provider,
+        expectedPrice:
+          selectedPlan.inrPriceInPaise !== undefined
+            ? studioPlanPrice(selectedPlan, plans.data, provider)
+            : undefined,
+      });
     },
     close() {
       setSelectedPlan(null);

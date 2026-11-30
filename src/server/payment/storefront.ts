@@ -2,8 +2,9 @@ import {
   getPricingProduct,
   listPricingProducts,
   SINGLE_VIDEO_PRODUCT_ID,
+  type PricingProduct,
 } from '@/config/pricing';
-import type { StudioPaymentProvider } from '@/lib/studio-payment';
+import type { StudioPaymentProvider, StudioPrice } from '@/lib/studio-payment';
 
 /** Advertise only enabled providers with credentials and payment notifications configured. */
 export function studioPaymentProviders(
@@ -59,3 +60,28 @@ export function studioProducts() {
 
 export const studioVideoOffer = () =>
   getPricingProduct(SINGLE_VIDEO_PRODUCT_ID);
+
+export function studioRegionalPrice(
+  product: PricingProduct,
+  provider: StudioPaymentProvider,
+  request: Request
+): StudioPrice | undefined {
+  // On Workers, prefer Cloudflare's request metadata over the forwarded header.
+  const country =
+    (request as Request & { cf?: { country?: string | null } }).cf?.country ??
+    request.headers.get('cf-ipcountry');
+  if (provider === 'stripe' && country === 'IN' && product.inrPriceInPaise) {
+    return { amount: product.inrPriceInPaise, currency: 'inr' };
+  }
+}
+
+export function matchesStudioPrice(expected: unknown, quote: StudioPrice) {
+  return (
+    typeof expected === 'object' &&
+    expected !== null &&
+    'amount' in expected &&
+    'currency' in expected &&
+    expected.amount === quote.amount &&
+    expected.currency === quote.currency
+  );
+}

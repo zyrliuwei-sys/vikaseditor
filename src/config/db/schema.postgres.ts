@@ -758,6 +758,27 @@ export const analyticsVisitor = table(
   ]
 );
 
+export const analyticsVisitEvent = table(
+  'analytics_visit_event',
+  {
+    id: text('id').primaryKey(),
+    visitorId: text('visitor_id')
+      .notNull()
+      .references(() => analyticsVisitor.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    detail: text('detail'),
+    reference: text('reference'),
+    createdAt: timestamp('created_at').notNull(),
+  },
+  (t) => [
+    index('idx_analytics_visit_event_visitor_time').on(
+      t.visitorId,
+      t.createdAt
+    ),
+    index('idx_analytics_visit_event_time').on(t.createdAt),
+  ]
+);
+
 // An experiment journal; publishing a log does not change product traffic.
 export const operationsExperiment = table(
   'operations_experiment',

@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { createFileRoute } from '@tanstack/react-router';
+import { journeyDevice } from '@/server/visitor-journey';
 import { z } from 'zod';
 
 import { getAuth } from '@/core/auth';
 import { getAllConfigs } from '@/modules/config/service';
+import { recordJourneyEvent } from '@/modules/operations/journey';
 import { recordVisitor } from '@/modules/operations/service';
 import {
   getCookieFromHeader,
@@ -111,6 +113,7 @@ async function POST({ request }: { request: Request }) {
     const source =
       sanitizeUtm(firstSource) || (external ? new URL(external).hostname : '');
     const country = (
+      (request as Request & { cf?: { country?: string | null } }).cf?.country ||
       request.headers.get('cf-ipcountry') ||
       request.headers.get('x-vercel-ip-country') ||
       ''
@@ -124,6 +127,23 @@ async function POST({ request }: { request: Request }) {
       buildId: import.meta.env?.VITE_BUILD_ID || 'development',
       excluded: parsed.data.test === true,
     });
+    if (!parsed.data.test && session?.user?.type !== 'api') {
+      await recordJourneyEvent({
+        visitorId: id,
+        kind: 'page_visited',
+        detail: {
+          ...journeyDevice(request.headers),
+          page:
+            parsed.data.path === '/' || parsed.data.path === '/zh'
+              ? 'home'
+              : /(?:^|\/)pricing\/?$/.test(parsed.data.path)
+                ? 'pricing'
+                : /(?:^|\/)create(?:\/|$)/.test(parsed.data.path)
+                  ? 'studio'
+                  : 'public_page',
+        },
+      }).catch(() => {});
+    }
     const response = respOk();
     response.headers.set(
       'Set-Cookie',

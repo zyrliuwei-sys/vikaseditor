@@ -1,3 +1,31 @@
+## 2026-12-01 — Disclosed free image delivery wait
+
+New free image submissions without purchased image credits have a 120-second
+minimum delivery time. The studio discloses the wait before submission and
+shows a server-backed countdown; completed images are labeled ready while
+waiting. AI processing starts normally and may take longer than the timer.
+Purchased general image credits bypass the wait without another debit or AI
+submission. A video-only pass, pending payment, or refunded order does not
+qualify. Existing tasks keep their original behavior.
+
+Deploy the studio and generation APIs together. Free submissions must confirm
+`quotedFreeWaitSeconds` from `/api/generations/config`; older clients receive a
+refresh message before an entitlement is consumed. History, task polling and
+downloads enforce the same rule. The deadline is stored in `ai_task.options`,
+so no migration is required. Four `free_wait_*` user events record views,
+page hiding, purchase intent and result display. Orders remain the source for
+confirmed payments.
+
+## 2026-11-30 — Visitor journeys in Operations
+
+Apply the `0001_visitor_journeys.sql` migration before publishing the app. It
+adds the first-party visitor event table and the `admin.operations.journey-read`
+permission. The built-in Admin role receives this permission if it already has
+Operations read access. Custom roles can receive the permission in the RBAC
+editor. The journey list starts collecting with this release and queries up to
+30 days of events. Existing Plausible configuration continues to send aggregate
+events.
+
 ## 2026-11-30 — INR one-time Stripe checkout
 
 India visitors can buy a single video for ₹379 and one-time Starter, Creator,

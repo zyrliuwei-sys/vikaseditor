@@ -71,7 +71,8 @@ const {
   getPaidBalance,
   planConsume,
 } = await import('../src/modules/credits/service');
-const { syncGeneration } = await import('../src/server/generations/handlers');
+const { syncGeneration, visibleGeneration } =
+  await import('../src/server/generations/handlers');
 const {
   parseGenerationInput,
   readGenerationInput,
@@ -80,7 +81,8 @@ const {
 } = await import('../src/lib/generation-input');
 const { FalProvider, FalRequestError } = await import('../src/core/ai/fal');
 const { AIMediaType, AITaskStatus } = await import('../src/core/ai/types');
-const { MAX_GENERATION_BODY_BYTES } = await import('../src/config/generation');
+const { MAX_GENERATION_BODY_BYTES, FREE_IMAGE_WAIT_SECONDS } =
+  await import('../src/config/generation');
 
 const photo =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1cAAAAASUVORK5CYII=';
@@ -167,6 +169,7 @@ async function taskParams(userId: string, requestId = crypto.randomUUID()) {
     aspectRatio: input.aspectRatio,
     credits: provider.credits,
     usePaidCredits: input.usePaidCredits,
+    quotedFreeWaitSeconds: FREE_IMAGE_WAIT_SECONDS,
   };
 }
 
@@ -715,4 +718,182 @@ test('the site-wide free-image limit holds across concurrent accounts and retrie
         .delete(schema.config)
         .where(eq(schema.config.name, TRIAL_BUDGET_KEY));
   }
+});
+
+test('free wait must be disclosed before a new entitlement is consumed', async () => {
+  const id = await account(0, false);
+  const params = { ...(await taskParams(id)), usePaidCredits: false };
+  for (const quotedFreeWaitSeconds of [
+    undefined,
+    0,
+    FREE_IMAGE_WAIT_SECONDS - 1,
+  ]) {
+    await assert.rejects(
+      createGeneration({ ...params, quotedFreeWaitSeconds }),
+      /Free image wait changed/
+    );
+  }
+  assert.equal((await listGenerations(id)).length, 0);
+  assert.equal(await imageTrialAvailable(id, 51), true);
+  const { task } = await createGeneration(params);
+  assert.equal(JSON.parse(task.options!).funding, 'image_trial');
+  assert.equal(await getPaidBalance(id), 0);
+});
+
+test('free delivery survives concurrent retries and preserves the real provider outcome', async () => {
+  const id = await account(0, false);
+  const params = { ...(await taskParams(id)), usePaidCredits: false };
+  const responses = await Promise.all([
+    createGeneration(params),
+    createGeneration(params),
+  ]);
+  assert.equal(responses.filter((r) => r.created).length, 1);
+  const { task } = responses[0];
+  const deadline = Date.parse(JSON.parse(task.options!).deliveryNotBefore);
+  assert.ok(
+    deadline >= task.createdAt.getTime() + (FREE_IMAGE_WAIT_SECONDS - 2) * 1000
+  );
+  assert.ok(
+    deadline <= task.createdAt.getTime() + (FREE_IMAGE_WAIT_SECONDS + 2) * 1000
+  );
+  assert.equal(
+    JSON.parse(responses[1].task.options!).deliveryNotBefore,
+    new Date(deadline).toISOString()
+  );
+  const accepted = await acceptGeneration(task, 'free-delivery-job');
+  const complete = await finishGeneration(accepted, {
+    status: 'success',
+    url: 'https://files.evolink.ai/result.webp',
+  });
+  const hidden = generationResponse(complete, { now: deadline - 30_000 });
+  assert.equal(
+    hidden.status,
+    'success',
+    'completed work must not be mislabeled as processing'
+  );
+  assert.equal(hidden.delivery?.remainingSeconds, 30);
+  assert.equal(hidden.delivery?.waiting, true);
+  assert.equal(hidden.url, undefined);
+  assert.equal(
+    generationResponse(complete, { now: deadline - 1 }).url,
+    undefined
+  );
+  assert.equal(
+    generationResponse(complete, { now: deadline }).url,
+    'https://files.evolink.ai/result.webp'
+  );
+  assert.equal(
+    generationResponse(complete, { now: deadline + 1 }).delivery
+      ?.remainingSeconds,
+    0
+  );
+  assert.equal((await listGenerations(id)).length, 1);
+  const again = await createGeneration(params);
+  assert.equal(again.created, false);
+  assert.equal(
+    JSON.parse(again.task.options!).deliveryNotBefore,
+    new Date(deadline).toISOString()
+  );
+});
+
+test('only settled image credits unlock early delivery without another debit or task', async () => {
+  const id = await account(0, false);
+  const { task } = await createGeneration({
+    ...(await taskParams(id)),
+    usePaidCredits: false,
+  });
+  const complete = await finishGeneration(task, {
+    status: 'success',
+    url: 'https://files.evolink.ai/priority.webp',
+  });
+  assert.equal((await visibleGeneration(complete)).url, undefined);
+  await db()
+    .update(schema.credit)
+    .set({ credits: 900, remainingCredits: 900 })
+    .where(eq(schema.credit.id, `grant-${id}`));
+  await db()
+    .update(schema.order)
+    .set({ amount: 900, status: 'created' })
+    .where(eq(schema.order.id, `order-${id}`));
+  assert.equal(
+    (await visibleGeneration(complete)).url,
+    undefined,
+    'unpaid checkout does not unlock'
+  );
+  await db()
+    .update(schema.order)
+    .set({ status: 'paid' })
+    .where(eq(schema.order.id, `order-${id}`));
+  await db()
+    .update(schema.credit)
+    .set({ transactionScene: 'video_pass' })
+    .where(eq(schema.credit.id, `grant-${id}`));
+  assert.equal(
+    (await visibleGeneration(complete)).url,
+    undefined,
+    'video-only passes do not buy image priority'
+  );
+  await db()
+    .update(schema.credit)
+    .set({ transactionScene: 'payment' })
+    .where(eq(schema.credit.id, `grant-${id}`));
+  const priority = await visibleGeneration(complete);
+  assert.equal(priority.url, 'https://files.evolink.ai/priority.webp');
+  assert.equal(priority.delivery?.priority, true);
+  assert.equal(priority.delivery?.waiting, false);
+  assert.equal(await getPaidBalance(id), 900);
+  assert.equal((await listGenerations(id)).length, 1);
+  await db()
+    .update(schema.order)
+    .set({ status: 'refunding' })
+    .where(eq(schema.order.id, `order-${id}`));
+  assert.equal((await visibleGeneration(complete)).url, undefined);
+});
+
+test('free failures restore the trial immediately; legacy and paid images have no new wait', async () => {
+  const id = await account(0, false);
+  const { task } = await createGeneration({
+    ...(await taskParams(id)),
+    usePaidCredits: false,
+  });
+  const failed = await finishGeneration(task, {
+    status: 'failed',
+    error: 'Provider failed',
+  });
+  const response = generationResponse(failed);
+  assert.equal(response.delivery, undefined);
+  assert.equal(response.error, 'Provider failed');
+  assert.equal(await imageTrialAvailable(id, 51), true);
+  const legacy = {
+    ...task,
+    options: JSON.stringify({ funding: 'image_trial' }),
+    status: 'success',
+    taskResult: JSON.stringify({ url: 'https://files.evolink.ai/legacy.webp' }),
+  };
+  assert.equal(
+    generationResponse(legacy).url,
+    'https://files.evolink.ai/legacy.webp'
+  );
+  const paidUser = await account(255, true);
+  const paid = await createGeneration(await taskParams(paidUser));
+  assert.equal(JSON.parse(paid.task.options!).deliveryNotBefore, undefined);
+  const paidResult = await finishGeneration(paid.task, {
+    status: 'success',
+    url: 'https://files.evolink.ai/paid.webp',
+  });
+  assert.equal(
+    generationResponse(paidResult).url,
+    'https://files.evolink.ai/paid.webp'
+  );
+  const firstPaidUser = await account(900, false);
+  const priorityFree = await createGeneration({
+    ...(await taskParams(firstPaidUser)),
+    usePaidCredits: false,
+  });
+  assert.equal(JSON.parse(priorityFree.task.options!).funding, 'image_trial');
+  assert.equal(
+    JSON.parse(priorityFree.task.options!).deliveryNotBefore,
+    undefined
+  );
+  assert.equal(await getPaidBalance(firstPaidUser), 900);
 });

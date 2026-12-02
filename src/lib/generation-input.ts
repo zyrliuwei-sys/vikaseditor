@@ -17,6 +17,7 @@ const schema = z
     image: z.string().max(MAX_GENERATION_BODY_BYTES).optional(),
     aspectRatio: z.enum(GENERATION_ASPECTS),
     usePaidCredits: z.boolean().optional(),
+    quotedFreeWaitSeconds: z.number().int().min(0).max(3600).optional(),
   })
   .strict();
 

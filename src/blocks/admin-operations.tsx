@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/table';
 
 import { OperationsExperiments } from './admin-operations-experiments';
+import { OperationsJourney } from './admin-operations-journey';
 
 const rate = (part: number, base: number) =>
   base ? `${((part / base) * 100).toFixed(1)}%` : '—';
@@ -97,11 +98,25 @@ export function AdminOperations() {
     'admin.operations.write',
     permissions.data?.permissions ?? []
   );
+  const canReadJourneys = matchPermission(
+    'admin.operations.journey-read',
+    permissions.data?.permissions ?? []
+  );
   const [days, setDays] = useState(7);
   const [groupBy, setGroupBy] = useState<
     'source' | 'country' | 'buildId' | 'entryPath'
   >('source');
-  const [tab, setTab] = useState<'funnel' | 'daily' | 'experiments'>('funnel');
+  const [tab, setTab] = useState<
+    'funnel' | 'daily' | 'journey' | 'experiments'
+  >('funnel');
+  const tabs = (
+    [
+      { value: 'funnel', label: m['admin.operations.funnel']() },
+      { value: 'daily', label: m['admin.operations.daily']() },
+      { value: 'journey', label: m['admin.operations.journey']() },
+      { value: 'experiments', label: m['admin.operations.experiments']() },
+    ] as const
+  ).filter((item) => item.value !== 'journey' || canReadJourneys);
   const query = useQuery({
     queryKey: ['admin-operations', days, groupBy],
     queryFn: () =>
@@ -313,20 +328,11 @@ export function AdminOperations() {
       )}
       <div className="border-border flex flex-wrap items-end justify-between gap-4 border-b">
         <div
-          className="flex gap-5"
+          className="flex flex-wrap gap-x-5 gap-y-1"
           role="tablist"
           aria-label={m['admin.operations.views']()}
         >
-          {(
-            [
-              { value: 'funnel', label: m['admin.operations.funnel']() },
-              { value: 'daily', label: m['admin.operations.daily']() },
-              {
-                value: 'experiments',
-                label: m['admin.operations.experiments'](),
-              },
-            ] as const
-          ).map((item) => (
+          {tabs.map((item) => (
             <button
               type="button"
               key={item.value}
@@ -336,18 +342,18 @@ export function AdminOperations() {
               id={`operations-tab-${item.value}`}
               tabIndex={tab === item.value ? 0 : -1}
               onKeyDown={(e) => {
-                const tabs = ['funnel', 'daily', 'experiments'] as const;
+                const position = tabs.findIndex((item) => item.value === tab);
                 const next =
                   e.key === 'ArrowRight'
-                    ? (tabs.indexOf(tab) + 1) % 3
+                    ? (position + 1) % tabs.length
                     : e.key === 'ArrowLeft'
-                      ? (tabs.indexOf(tab) + 2) % 3
+                      ? (position + tabs.length - 1) % tabs.length
                       : -1;
                 if (next >= 0) {
                   e.preventDefault();
-                  setTab(tabs[next]);
+                  setTab(tabs[next].value);
                   document
-                    .getElementById(`operations-tab-${tabs[next]}`)
+                    .getElementById(`operations-tab-${tabs[next].value}`)
                     ?.focus();
                 }
               }}
@@ -576,6 +582,9 @@ export function AdminOperations() {
               </Table>
             </div>
           </>
+        )}
+        {tab === 'journey' && canReadJourneys && (
+          <OperationsJourney key={days} days={days} />
         )}
         {tab === 'experiments' && (
           <OperationsExperiments

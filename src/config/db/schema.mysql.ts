@@ -683,6 +683,27 @@ export const analyticsVisitor = table(
   ]
 );
 
+export const analyticsVisitEvent = table(
+  'analytics_visit_event',
+  {
+    id: varchar191('id').primaryKey(),
+    visitorId: varchar191('visitor_id')
+      .notNull()
+      .references(() => analyticsVisitor.id, { onDelete: 'cascade' }),
+    kind: varchar191('kind').notNull(),
+    detail: text('detail'),
+    reference: varchar191('reference'),
+    createdAt: timestamp('created_at', { fsp: 3 }).notNull(),
+  },
+  (t) => [
+    index('idx_analytics_visit_event_visitor_time').on(
+      t.visitorId,
+      t.createdAt
+    ),
+    index('idx_analytics_visit_event_time').on(t.createdAt),
+  ]
+);
+
 // An experiment journal; publishing a log does not change product traffic.
 export const operationsExperiment = table(
   'operations_experiment',

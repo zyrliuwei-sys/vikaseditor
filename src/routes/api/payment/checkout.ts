@@ -5,6 +5,7 @@ import {
   selectStudioPaymentProvider,
   studioRegionalPrice,
 } from '@/server/payment/storefront';
+import { recordRequestJourney } from '@/server/visitor-journey';
 
 import { getAuth } from '@/core/auth';
 import { getPricingProduct } from '@/config/pricing';
@@ -173,6 +174,20 @@ async function POST({ request }: { request: Request }) {
       provider: selectedProvider,
     });
 
+    if (studioProvider && checkout.checkoutInfo.sessionId) {
+      await recordRequestJourney(
+        request.headers,
+        'checkout_created',
+        {
+          product: product.productId,
+          provider: studioProvider,
+          amount: chargeAmount,
+          currency,
+        },
+        checkout.checkoutInfo.sessionId,
+        configs
+      );
+    }
     return respData({
       checkout_url: checkout.checkoutInfo.checkoutUrl,
       payment_provider: checkout.provider,

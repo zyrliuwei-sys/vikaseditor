@@ -7,6 +7,7 @@ import { authClient, signIn, useSession } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 import { authErrorMessage } from '@/lib/auth-errors';
+import { trackMarketingEvent } from '@/lib/marketing-analytics';
 import { resolveAfterAuthUrl, safeInternalPath } from '@/lib/redirect';
 import { PRIVATE_ROBOTS } from '@/lib/vikas-seo';
 import { m } from '@/paraglide/messages.js';
@@ -92,6 +93,7 @@ function SignInPage() {
     onSubmit: async ({ value }) => {
       setError('');
       try {
+        trackMarketingEvent('auth_method_selected', { method: 'email' });
         const result: any = await signIn.email({
           email: value.email.trim(),
           password: value.password,
@@ -129,6 +131,7 @@ function SignInPage() {
   });
 
   async function handleSocial(provider: 'google' | 'github') {
+    trackMarketingEvent('auth_method_selected', { method: provider });
     await signIn.social({ provider, callbackURL: afterLoginUrl });
   }
 

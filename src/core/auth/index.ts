@@ -1,3 +1,4 @@
+import { recordRequestJourney } from '@/server/visitor-journey';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { oneTap } from 'better-auth/plugins';
@@ -12,6 +13,7 @@ import { AUTH_SECRET_PLACEHOLDER, envConfigs } from '@/config';
 import * as schema from '@/config/db/schema';
 import { getAllConfigs } from '@/modules/config/service';
 import { grantForNewUser } from '@/modules/credits/service';
+import { recordJourneyEvent } from '@/modules/operations/journey';
 import { linkVisitor } from '@/modules/operations/service';
 import { grantRoleForNewUser } from '@/modules/rbac/service';
 import {
@@ -332,6 +334,18 @@ export function getAuth(configs?: Record<string, string>) {
       },
     },
     databaseHooks: {
+      session: {
+        create: {
+          after: async (_session, ctx) => {
+            const headers = new Headers();
+            for (const name of ['cookie', 'dnt', 'sec-gpc', 'user-agent']) {
+              const value = getHeaderValue(ctx, name);
+              if (value) headers.set(name, value);
+            }
+            await recordRequestJourney(headers, 'auth_succeeded');
+          },
+        },
+      },
       user: {
         create: {
           before: async (userData: any, ctx: any) => {
@@ -394,6 +408,13 @@ export function getAuth(configs?: Record<string, string>) {
               getHeaderValue(ctx, 'sec-gpc') !== '1'
             ) {
               await linkVisitor(visitorId, createdUser.id).catch(() => {});
+              if (createdUser.type !== 'api') {
+                await recordJourneyEvent({
+                  visitorId,
+                  kind: 'account_created',
+                  reference: createdUser.id,
+                }).catch(() => {});
+              }
             }
 
             try {
@@ -459,14 +480,21 @@ export function getAuth(configs?: Record<string, string>) {
             sendOnSignIn: false,
             autoSignInAfterVerification: true,
             expiresIn: 60 * 60 * 24,
-            sendVerificationEmail: async ({
-              user,
-              url,
-            }: {
-              user: any;
-              url: string;
-              token: string;
-            }) => {
+            afterEmailVerification: async (_user, request) => {
+              if (request)
+                await recordRequestJourney(request.headers, 'email_verified');
+            },
+            sendVerificationEmail: async (
+              {
+                user,
+                url,
+              }: {
+                user: any;
+                url: string;
+                token: string;
+              },
+              request?: Request
+            ) => {
               try {
                 const key = String(user?.email || '').toLowerCase();
                 const now = Date.now();
@@ -502,6 +530,14 @@ export function getAuth(configs?: Record<string, string>) {
                   throw new Error('Email delivery failed');
                 }
                 if (key) recentVerificationEmailSentAt.set(key, now);
+                if (request)
+                  await recordRequestJourney(
+                    request.headers,
+                    'email_verification_sent',
+                    undefined,
+                    undefined,
+                    all
+                  );
               } catch (e) {
                 throw new Error('Email delivery failed');
               }

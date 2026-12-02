@@ -80,6 +80,7 @@ export function useStudioCheckout({
       product: plan.productId,
       interval: plan.type,
     });
+    trackMarketingEvent('plan_selected', { source, product: plan.productId });
     setSelectedPlan(plan);
   }
 
@@ -90,13 +91,19 @@ export function useStudioCheckout({
     chooseProvider(provider: StudioPaymentProvider) {
       if (!selectedPlan || lock.current) return;
       lock.current = true;
+      const quote = studioPlanPrice(selectedPlan, plans.data, provider);
+      trackMarketingEvent('payment_provider_selected', {
+        source,
+        product: selectedPlan.productId,
+        provider,
+        amount: quote.amount,
+        currency: quote.currency,
+      });
       checkout.mutate({
         productId: selectedPlan.productId,
         provider,
         expectedPrice:
-          selectedPlan.inrPriceInPaise !== undefined
-            ? studioPlanPrice(selectedPlan, plans.data, provider)
-            : undefined,
+          selectedPlan.inrPriceInPaise !== undefined ? quote : undefined,
       });
     },
     close() {

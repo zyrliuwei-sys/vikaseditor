@@ -14,7 +14,9 @@ import { db } from '@/core/db';
 import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
 import { envConfigs } from '@/config';
 import { aiTask, config } from '@/config/db/schema';
+import { FREE_IMAGE_WAIT_SECONDS } from '@/config/generation';
 import {
+  getPaidBalance,
   imageTrialAvailable,
   planConsume,
   planImageTrial,
@@ -177,6 +179,7 @@ export async function createGeneration(params: {
   aspectRatio: string;
   credits: number;
   usePaidCredits?: boolean;
+  quotedFreeWaitSeconds?: number;
 }): Promise<{ task: GenerationTask; created: boolean }> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const existing = await findGeneration(params.id, params.userId);
@@ -194,6 +197,16 @@ export async function createGeneration(params: {
     // opts in only after showing the paid cost; prices still come from catalog.
     const budget = currentBudget?.available ? currentBudget : null;
     const freeImage = Boolean(budget);
+    const delayedFreeImage =
+      freeImage && (await getPaidBalance(params.userId)) <= 0;
+    if (
+      delayedFreeImage &&
+      params.quotedFreeWaitSeconds !== FREE_IMAGE_WAIT_SECONDS
+    )
+      throw new GenerationTaskError(
+        'Free image wait changed. Refresh to review the waiting time before generating.',
+        409
+      );
     // Another tab may have consumed this account's trial since its quote.
     // An explicit free quote must never fall through to a paid debit, even
     // after an atomic guard retries the request with the latest balance.
@@ -235,6 +248,13 @@ export async function createGeneration(params: {
         fingerprint: params.fingerprint,
         aspectRatio: params.aspectRatio,
         funding: freeImage ? 'image_trial' : 'paid',
+        ...(delayedFreeImage
+          ? {
+              deliveryNotBefore: new Date(
+                Date.now() + FREE_IMAGE_WAIT_SECONDS * 1000
+              ).toISOString(),
+            }
+          : {}),
       }),
       status: 'pending',
       scene: SCENE,
@@ -373,8 +393,33 @@ export async function finishGeneration(
   return (await findGeneration(latest.id, latest.userId))!;
 }
 
-export function generationResponse(task: GenerationTask) {
+export function generationResponse(
+  task: GenerationTask,
+  {
+    priority = false,
+    now = Date.now(),
+  }: { priority?: boolean; now?: number } = {}
+) {
   const result = parsed(task.taskResult);
+  const options = parsed(task.options);
+  const notBefore =
+    typeof options.deliveryNotBefore === 'string'
+      ? Date.parse(options.deliveryNotBefore)
+      : NaN;
+  const delivery =
+    options.funding === 'image_trial' &&
+    task.mediaType === 'image' &&
+    Number.isFinite(notBefore) &&
+    !['failed', 'canceled'].includes(task.status)
+      ? {
+          availableAt: new Date(notBefore).toISOString(),
+          remainingSeconds: priority
+            ? 0
+            : Math.max(0, Math.ceil((notBefore - now) / 1000)),
+          waiting: !priority && now < notBefore,
+          priority,
+        }
+      : undefined;
   const staleSubmission =
     !task.taskId &&
     ACTIVE.includes(task.status) &&
@@ -384,8 +429,11 @@ export function generationResponse(task: GenerationTask) {
     status: task.status,
     mediaType: task.mediaType,
     prompt: task.prompt,
-    freeImage: parsed(task.options).funding === 'image_trial',
-    ...(typeof result.url === 'string' && task.status === 'success'
+    freeImage: options.funding === 'image_trial',
+    ...(delivery ? { delivery } : {}),
+    ...(typeof result.url === 'string' &&
+    task.status === 'success' &&
+    !delivery?.waiting
       ? { url: result.url }
       : {}),
     ...(typeof result.error === 'string'

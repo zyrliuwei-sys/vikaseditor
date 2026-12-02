@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -26,6 +26,27 @@ execFileSync(
   ],
   { stdio: 'pipe', env: process.env }
 );
+let disposeD1: (() => Promise<void>) | undefined;
+if (process.env.ATOMIC_D1 === '1') {
+  const { getPlatformProxy } = await import('wrangler');
+  const proxy = await getPlatformProxy<{ DB: any }>({
+    configPath: 'wrangler.jsonc',
+    remoteBindings: false,
+    persist: { path: join(directory, 'd1') },
+  });
+  for (const migration of [
+    '0000_deep_dorian_gray.sql',
+    '0001_visitor_journeys.sql',
+  ]) {
+    const sql = await readFile(join('drizzle', migration), 'utf8');
+    for (const statement of sql.split('--> statement-breakpoint')) {
+      if (statement.trim()) await proxy.env.DB.prepare(statement.trim()).run();
+    }
+  }
+  (globalThis as any).__CF_ENV__ = proxy.env;
+  process.env.DATABASE_PROVIDER = 'd1';
+  disposeD1 = proxy.dispose;
+}
 const { db } = await import('../src/core/db');
 const schema = await import('../src/config/db/schema');
 const operations = await import('../src/modules/operations/service');
@@ -38,6 +59,7 @@ const { executeAdmin, findOperation } =
 const { Route: visitRoute } =
   await import('../src/routes/api/operations/visit');
 after(async () => {
+  await disposeD1?.();
   await rm(directory, { recursive: true, force: true });
 });
 
@@ -430,4 +452,207 @@ test('visitor endpoint rejects cross-origin requests and forged user IDs; consen
     { origin: 'http://localhost:3000', dnt: '1', 'x-real-ip': '192.0.2.4' }
   );
   assert.equal(dnt.headers.get('set-cookie'), null);
+});
+
+test('visitor journey links anonymous actions to verified order and task outcomes', async () => {
+  const journeys = await import('../src/modules/operations/journey');
+  const { Route } = await import('../src/routes/api/operations/journey');
+  const post = (
+    Route.options.server!.handlers as unknown as {
+      POST: (context: { request: Request }) => Promise<Response>;
+    }
+  ).POST;
+  const id = '23333333-3333-4333-8333-333333333333';
+  const another = '24444444-4444-4444-8444-444444444444';
+  const buyer = 'journey-buyer';
+  await db()
+    .insert(schema.user)
+    .values({ id: buyer, name: 'Journey', email: 'journey@example.test' });
+  for (const visitorId of [id, another]) {
+    await operations.recordVisitor({
+      id: visitorId,
+      userId: null,
+      source: 'google.com',
+      country: 'IN',
+      entryPath: '/create/video',
+      buildId: 'test',
+      excluded: false,
+    });
+  }
+  const send = (
+    body: unknown,
+    ip: number,
+    cookie = `ops_visitor=${signVisitor(id)}`,
+    origin = 'http://localhost:3000'
+  ) =>
+    post({
+      request: new Request('http://localhost:3000/api/operations/journey', {
+        method: 'POST',
+        headers: {
+          origin,
+          'content-type': 'application/json',
+          cookie,
+          'cf-connecting-ip': `192.0.2.${ip}`,
+        },
+        body: JSON.stringify(body),
+      }),
+    });
+  assert.equal(
+    (
+      await send(
+        { kind: 'studio_viewed' },
+        30,
+        undefined,
+        'https://other.example'
+      )
+    ).status,
+    403
+  );
+  assert.equal((await send({ kind: 'payment_confirmed' }, 31)).status, 400);
+  assert.equal(
+    (
+      await send(
+        { kind: 'photo_selected', detail: { email: 'hidden@example.test' } },
+        32
+      )
+    ).status,
+    400
+  );
+  assert.equal(
+    (
+      await send(
+        { kind: 'pricing_viewed' },
+        33,
+        `ops_visitor=${signVisitor(id)}; cookie_consent=rejected`
+      )
+    ).status,
+    200
+  );
+  assert.equal(
+    (await send({ kind: 'photo_selected', detail: { mode: 'video' } }, 34))
+      .status,
+    200
+  );
+  assert.equal(
+    (
+      await send(
+        { kind: 'pricing_viewed' },
+        35,
+        `ops_visitor=${id}.${'0'.repeat(64)}`
+      )
+    ).status,
+    425
+  );
+  await operations.linkVisitor(id, buyer);
+  await operations.linkVisitor(another, buyer);
+  await journeys.recordJourneyEvent({
+    visitorId: id,
+    kind: 'checkout_created',
+    reference: 'test-checkout-one',
+    detail: { amount: 84_900, currency: 'inr', provider: 'stripe' },
+  });
+  await journeys.recordJourneyEvent({
+    visitorId: another,
+    kind: 'checkout_created',
+    reference: 'test-checkout-two',
+    detail: { amount: 37_900, currency: 'inr', provider: 'stripe' },
+  });
+  await db()
+    .insert(schema.order)
+    .values([
+      {
+        id: 'journey-paid',
+        orderNo: 'journey-paid',
+        userId: buyer,
+        userEmail: 'journey@example.test',
+        status: 'paid',
+        amount: 84_900,
+        currency: 'inr',
+        paymentProvider: 'stripe',
+        checkoutInfo: '{}',
+        paymentSessionId: 'test-checkout-one',
+        paymentAmount: 84_900,
+        paymentCurrency: 'inr',
+        paidAt: new Date(),
+      },
+      {
+        id: 'journey-open',
+        orderNo: 'journey-open',
+        userId: buyer,
+        userEmail: 'journey@example.test',
+        status: 'created',
+        amount: 37_900,
+        currency: 'inr',
+        paymentProvider: 'stripe',
+        checkoutInfo: '{}',
+        paymentSessionId: 'test-checkout-two',
+      },
+    ]);
+  await journeys.recordJourneyEvent({
+    visitorId: id,
+    kind: 'generation_accepted',
+    reference: 'journey-task',
+    detail: { mode: 'video' },
+  });
+  await db().insert(schema.aiTask).values({
+    id: 'journey-task',
+    userId: buyer,
+    mediaType: 'video',
+    provider: 'test',
+    model: 'test',
+    prompt: 'private test prompt',
+    scene: 'vikas_studio',
+    status: 'success',
+    updatedAt: new Date(),
+  });
+  const list = await journeys.listJourneys({ days: 7, page: 1, country: 'IN' });
+  assert.ok(
+    'visitors' in list && list.visitors.some((visitor) => visitor.id === id)
+  );
+  const result = await journeys.getJourney(id);
+  assert.ok(result && 'events' in result);
+  assert.equal(result.visitor.userId, buyer);
+  assert.ok(
+    result.events.some((event) => event.kind === 'generation_completed')
+  );
+  assert.deepEqual(
+    result.events
+      .map((event) => event.kind)
+      .filter((kind) => !kind.startsWith('generation')),
+    ['photo_selected', 'checkout_created', 'payment_confirmed']
+  );
+  const confirmed = result.events.find(
+    (event) => event.kind === 'payment_confirmed'
+  );
+  assert.equal(confirmed?.detail.currency, 'inr');
+  assert.equal(confirmed?.detail.amount, 84_900);
+  assert.doesNotMatch(
+    JSON.stringify(result),
+    /test-checkout-one|@example|private test prompt/
+  );
+  const open = await journeys.getJourney(another);
+  assert.ok(open && 'events' in open);
+  assert.deepEqual(
+    open.events.map((event) => event.kind),
+    ['checkout_created']
+  );
+  await assert.rejects(
+    executeAdmin(
+      findOperation('operations_journey'),
+      { visitor: id },
+      {
+        userId: buyer,
+        permissions: ['admin.operations.read'],
+      }
+    )
+  );
+  const read = await executeAdmin(
+    findOperation('operations_journey'),
+    { visitor: id },
+    {
+      userId: buyer,
+      permissions: ['admin.operations.journey-read'],
+    }
+  );
+  assert.equal(read.status, 200);
 });

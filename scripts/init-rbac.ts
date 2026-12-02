@@ -368,6 +368,7 @@ const defaultRoles = [
       'admin.indexnow.read',
       'admin.indexnow.submit',
       'admin.operations.read',
+      'admin.operations.journey-read',
       'admin.operations.write',
       'admin.ai-tasks.*',
     ],

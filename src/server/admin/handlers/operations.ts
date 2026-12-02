@@ -1,3 +1,4 @@
+import { getJourney, listJourneys } from '@/modules/operations/journey';
 import {
   concludeExperiment,
   createExperiment,
@@ -21,6 +22,21 @@ export async function GET({ request }: AdminHandlerContext) {
 }
 export async function LIST() {
   return respData(await listExperiments());
+}
+
+export async function JOURNEY({ request }: AdminHandlerContext) {
+  const params = new URL(request.url).searchParams;
+  const visitor = params.get('visitor');
+  const result = visitor
+    ? await getJourney(visitor)
+    : await listJourneys({
+        days: Number(params.get('days') || 7),
+        page: Number(params.get('page') || 1),
+        country: params.get('country') || undefined,
+      });
+  return result
+    ? respData(result, { headers: { 'cache-control': 'private, no-store' } })
+    : respErr('Visitor timeline not found', { status: 404 });
 }
 export async function POST({ request, actor }: AdminHandlerContext) {
   return respData(

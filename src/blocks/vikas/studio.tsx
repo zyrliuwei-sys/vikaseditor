@@ -48,6 +48,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { VikasArtwork } from '@/components/vikas/artwork';
 
+import { StudioDeliveryWait } from './delivery-wait';
 import { StudioPaymentDialog } from './studio-payment-dialog';
 
 import '@/styles/vikas-studio.css';
@@ -58,7 +59,11 @@ const ASPECT_RATIOS = ['1:1', '3:4', '9:16', '16:9'] as const;
 type AspectRatio = (typeof ASPECT_RATIOS)[number];
 
 function isWorking(result?: GenerationResult | null) {
-  return result?.status === 'pending' || result?.status === 'processing';
+  return (
+    result?.status === 'pending' ||
+    result?.status === 'processing' ||
+    result?.delivery?.waiting === true
+  );
 }
 
 function readImage(file: File): Promise<string> {
@@ -128,6 +133,7 @@ export function VikasStudio({
   const restoredOutput = useRef(false);
   const submittedTaskId = useRef<string | null>(null);
   const trackedResult = useRef<string | null>(null);
+  const trackedDelivery = useRef<string | null>(null);
   const modeSwitching = useRef(false);
 
   const capabilities = useQuery({
@@ -169,6 +175,7 @@ export function VikasStudio({
       image?: string;
       aspectRatio: AspectRatio;
       usePaidCredits: boolean;
+      quotedFreeWaitSeconds?: number;
     }) => {
       const { userId: _userId, ...body } = variables;
       return apiPost<GenerationResult>('/api/generations', body);
@@ -248,6 +255,8 @@ export function VikasStudio({
 
   function errorMessage(cause: unknown) {
     const message = cause instanceof Error ? cause.message : '';
+    if (/Free image wait changed/i.test(message))
+      return m['vikas.studio.wait_changed']();
     if (/Free image availability changed/i.test(message))
       return m['vikas.studio.trial_changed']();
     if (/insufficient credits|not enough credits/i.test(message))
@@ -279,6 +288,11 @@ export function VikasStudio({
     },
     onSubmit: async ({ value }) => {
       setError('');
+      trackMarketingEvent('generation_attempted', {
+        mode,
+        free_image: freeImage,
+        has_photo: Boolean(photo),
+      });
       if (!session?.user) {
         setError(m['vikas.studio.sign_in_hint']());
         return;
@@ -311,9 +325,14 @@ export function VikasStudio({
           ...(image ? { image } : {}),
           aspectRatio: value.aspectRatio,
           usePaidCredits: !freeImage,
+          quotedFreeWaitSeconds: capabilities.data?.freeImageWaitSeconds,
         });
       } catch (cause) {
         setError(errorMessage(cause));
+        if (cause instanceof ApiError)
+          void queryClient.invalidateQueries({
+            queryKey: ['vikas-generation-config'],
+          });
         if (cause instanceof ApiError)
           void queryClient.invalidateQueries({
             queryKey: ['vikas-generation-access', session.user.id],
@@ -344,6 +363,25 @@ export function VikasStudio({
       true
     );
   const canChoosePayment = Boolean(payment.plans.data?.providers.length);
+  const priorityPurchaseLabel =
+    canChoosePayment && imageOffer
+      ? m['vikas.studio.wait_buy']({
+          count: imageOffer.credits.toLocaleString(getLocale()),
+          price: formatStudioPrice(
+            studioPlanPrice(imageOffer, payment.plans.data),
+            getLocale(),
+            true
+          ),
+        })
+      : undefined;
+  function buyPriority() {
+    if (!imageOffer || !canChoosePayment) return;
+    track('free_wait_upgrade_clicked', {
+      ...(result ? { task_id: result.id } : {}),
+      product: imageOffer.productId,
+    });
+    payment.choose(imageOffer);
+  }
 
   function saveDraft(
     scope: string,
@@ -367,15 +405,18 @@ export function VikasStudio({
   }
 
   useEffect(() => {
-    const checkout = new URLSearchParams(window.location.search).get(
-      'checkout'
-    );
-    if (checkout !== 'return' && checkout !== 'cancel') return;
-    setCheckoutReturn(checkout);
+    const search = new URLSearchParams(window.location.search);
+    const fromPricing = search.get('payment') === 'success';
+    const checkout = search.get('checkout');
+    if (checkout === 'return' || checkout === 'cancel') {
+      setCheckoutReturn(checkout);
+    } else if (!fromPricing) {
+      return;
+    }
     if (checkout === 'return') setAwaitingPaymentUntil(Date.now() + 30_000);
     trackMarketingEvent(
-      checkout === 'return' ? 'checkout_returned' : 'checkout_canceled',
-      { source: 'studio' }
+      checkout === 'cancel' ? 'checkout_canceled' : 'checkout_returned',
+      { source: fromPricing ? 'pricing' : 'studio' }
     );
   }, []);
 
@@ -406,10 +447,17 @@ export function VikasStudio({
             setPhotoError(m['vikas.studio.draft_photo_missing']());
           draftEdited.current = true;
           setDraftStatus(draft.photoMissing ? 'error' : 'saved');
+          trackMarketingEvent('draft_restored', {
+            mode: draft.mode,
+            restored: draft.photoMissing ? 'photo_missing' : 'ready',
+          });
         }
       })
       .catch(() => {
-        if (!canceled) setDraftStatus('error');
+        if (!canceled) {
+          setDraftStatus('error');
+          trackMarketingEvent('draft_restored', { restored: 'failed' });
+        }
       })
       .finally(() => {
         if (!canceled) setDraftReady(true);
@@ -538,7 +586,17 @@ export function VikasStudio({
     const element = paywallRef.current;
     if (!element || !needsPayment || working || !configured) return;
     const recordImpression = () => {
-      trackMarketingEvent('paywall_viewed', { mode });
+      trackMarketingEvent('paywall_viewed', {
+        mode,
+        reason:
+          mode === 'video' && availableCredits === 0
+            ? 'video_payment_required'
+            : mode === 'video'
+              ? 'insufficient_credits'
+              : trialPaused
+                ? 'trial_paused'
+                : 'trial_unavailable',
+      });
       track('paywall_hit', {
         feature: mode === 'image' ? 'image_generation' : 'video_generation',
         visibility: 'visible',
@@ -555,7 +613,7 @@ export function VikasStudio({
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [mode, needsPayment, working, configured]);
+  }, [mode, needsPayment, working, configured, availableCredits, trialPaused]);
 
   useEffect(
     () => () => {
@@ -1076,6 +1134,30 @@ export function VikasStudio({
                   })}
             </p>
           )}
+          {mode === 'image' && freeImage && !working && (
+            <div className="vs-delivery-notice">
+              <p>
+                {availableCredits > 0
+                  ? m['vikas.studio.wait_priority_hint']()
+                  : m['vikas.studio.wait_before']({
+                      seconds: capabilities.data?.freeImageWaitSeconds ?? 120,
+                    })}
+              </p>
+              {availableCredits <= 0 && priorityPurchaseLabel && (
+                <>
+                  <button
+                    type="button"
+                    className="vs-text-button"
+                    onClick={buyPriority}
+                  >
+                    {priorityPurchaseLabel}
+                    <ArrowRight size={15} />
+                  </button>
+                  <p>{m['vikas.studio.wait_purchase_terms']()}</p>
+                </>
+              )}
+            </div>
+          )}
           {access.isError && (
             <p className="vs-error" role="alert">
               {m['vikas.studio.balance_error']()}{' '}
@@ -1189,15 +1271,17 @@ export function VikasStudio({
                   }
                 >
                   <span>
-                    {working || isSubmitting
-                      ? m['vikas.studio.generating']()
-                      : capabilities.isPending || sessionPending
-                        ? m['vikas.studio.checking_service']()
-                        : capabilities.isError
-                          ? m['vikas.studio.check_service']()
-                          : mode === 'video'
-                            ? m['vikas.studio.generate_video']()
-                            : m['vikas.studio.generate_image']()}
+                    {result?.delivery?.waiting
+                      ? m['vikas.studio.wait_button']()
+                      : working || isSubmitting
+                        ? m['vikas.studio.generating']()
+                        : capabilities.isPending || sessionPending
+                          ? m['vikas.studio.checking_service']()
+                          : capabilities.isError
+                            ? m['vikas.studio.check_service']()
+                            : mode === 'video'
+                              ? m['vikas.studio.generate_video']()
+                              : m['vikas.studio.generate_image']()}
                   </span>
                   {working || isSubmitting || capabilities.isPending ? (
                     <LoaderCircle size={18} className="vs-spinner" />
@@ -1293,7 +1377,17 @@ export function VikasStudio({
               tabIndex={0}
               className="vs-preview-panel"
             >
-              {result?.status === 'success' && resultUrl ? (
+              {result?.delivery?.waiting && !result.error ? (
+                <StudioDeliveryWait
+                  result={result}
+                  purchaseLabel={priorityPurchaseLabel}
+                  onPurchase={buyPriority}
+                  onRefresh={() => {
+                    void task.refetch();
+                    void access.refetch();
+                  }}
+                />
+              ) : result?.status === 'success' && resultUrl ? (
                 <>
                   <div className="vs-result-media" data-clarity-mask="true">
                     {mediaError ? (
@@ -1314,6 +1408,25 @@ export function VikasStudio({
                       <img
                         src={resultUrl}
                         alt={m['vikas.studio.generated_image_alt']()}
+                        onLoad={() => {
+                          if (
+                            !result.delivery ||
+                            trackedDelivery.current === result.id
+                          )
+                            return;
+                          trackedDelivery.current = result.id;
+                          track('free_wait_result_viewed', {
+                            task_id: result.id,
+                            priority: result.delivery.priority,
+                            elapsed_seconds: Math.max(
+                              0,
+                              Math.round(
+                                (Date.now() - Date.parse(result.createdAt)) /
+                                  1000
+                              )
+                            ),
+                          });
+                        }}
                         onError={() => setMediaError(true)}
                       />
                     )}
@@ -1517,7 +1630,10 @@ export function VikasStudio({
                       <span className="vs-history-info">
                         <strong>{item.prompt}</strong>
                         <span>
-                          {statusLabels[item.status]} ·{' '}
+                          {item.delivery?.waiting
+                            ? m['vikas.studio.wait_button']()
+                            : statusLabels[item.status]}{' '}
+                          ·{' '}
                           {new Date(item.createdAt).toLocaleDateString(
                             getLocale() === 'zh' ? 'zh-CN' : 'en-IN',
                             { month: 'short', day: 'numeric' }

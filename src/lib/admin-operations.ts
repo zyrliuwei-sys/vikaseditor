@@ -98,6 +98,24 @@ export const adminOperations: AdminOperation[] = [
       .strict()
   ),
   op(
+    'operations_journey',
+    'Read recent first-party visitor journeys and the timeline of one browser.',
+    'operations.journey-read',
+    'GET',
+    'operations/journey',
+    z
+      .object({
+        visitor: z.uuid().optional(),
+        country: z
+          .string()
+          .regex(/^[A-Z]{2}$/)
+          .optional(),
+        days: z.coerce.number().int().min(1).max(30).optional(),
+        page: z.coerce.number().int().min(1).max(10000).optional(),
+      })
+      .strict()
+  ),
+  op(
     'operations_experiments_list',
     'Read the experiment journal. Entries are hypotheses and manual reviews, not active traffic allocation.',
     'operations.read',

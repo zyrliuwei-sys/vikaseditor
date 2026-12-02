@@ -24,6 +24,7 @@ export interface GenerationCapabilities {
   configured: boolean;
   imageCredits: number;
   videoCredits: number;
+  freeImageWaitSeconds: number;
 }
 
 export interface GenerationAccess {
@@ -39,6 +40,12 @@ export interface GenerationResult {
   mediaType: MediaMode;
   prompt: string;
   freeImage?: boolean;
+  delivery?: {
+    availableAt: string;
+    remainingSeconds: number;
+    waiting: boolean;
+    priority: boolean;
+  };
   url?: string;
   error?: string;
   createdAt: string;

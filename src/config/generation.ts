@@ -17,6 +17,9 @@ export const GENERATION_CATALOG = {
   },
 } as const;
 
+/** Disclosed minimum delivery time for new free images. */
+export const FREE_IMAGE_WAIT_SECONDS = 120;
+
 export const GENERATION_ASPECTS = ['1:1', '3:4', '9:16', '16:9'] as const;
 export const MAX_GENERATION_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_GENERATION_BODY_BYTES =

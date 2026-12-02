@@ -1907,5 +1907,22 @@
   "admin.settings.groups.clarity.description": "Opt-in heatmaps and session recordings for public creation flows.",
   "admin.settings.fields.clarity_project_id": "Project ID",
   "admin.settings.tips.clarity_project_id": "Enter the ID from your Clarity tracking code. Clarity starts after the visitor accepts optional cookies.",
-  "common.cookie_consent.clarity_description": "We use essential cookies to run the site. If you accept optional cookies, Microsoft Clarity helps us understand how people use the site through analytics, heatmaps and session recordings."
+  "common.cookie_consent.clarity_description": "We use essential cookies to run the site. If you accept optional cookies, Microsoft Clarity helps us understand how people use the site through analytics, heatmaps and session recordings.",
+  "vikas.studio.wait_title": "Free image delivery",
+  "vikas.studio.wait_ready": "Your image is ready",
+  "vikas.studio.wait_hint": "Free results unlock when this timer ends. AI processing may take longer.",
+  "vikas.studio.wait_timer": "Free access in {time}",
+  "vikas.studio.wait_return": "You can leave and find your image in My creations when you return.",
+  "vikas.studio.wait_checking": "Checking your result. It will appear automatically when ready.",
+  "vikas.studio.wait_purchase_terms": "Purchased image credits skip the free wait without being deducted for this image. AI processing still takes time. Credits stay available for future creations.",
+  "vikas.studio.wait_buy": "Skip the free wait · {count} credits for {price}",
+  "vikas.studio.wait_before": "Free image: a minimum {seconds}-second wait after submission. Your result unlocks automatically after this wait and AI processing finish.",
+  "vikas.studio.wait_priority_hint": "Your purchased image credits give you priority delivery with no free waiting timer. This first image remains free.",
+  "vikas.studio.wait_changed": "The free waiting time has changed. Review the updated time and try again.",
+  "vikas.studio.wait_button": "Waiting for free access",
+  "admin.user_detail.timeline_free_wait_viewed": "Free waiting screen viewed",
+  "admin.user_detail.timeline_free_wait_hidden": "Page hidden during free wait",
+  "admin.user_detail.timeline_free_wait_upgrade_clicked": "Skip-wait purchase clicked",
+  "admin.user_detail.timeline_free_wait_result_viewed": "Free image displayed",
+  "vikas.studio.wait_upgrade_hint": "Want your image sooner? Upgrade to priority delivery and skip the free wait."
 }

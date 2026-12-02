@@ -1907,5 +1907,22 @@
   "admin.settings.groups.clarity.description": "在访客同意后，为公开创作流程提供热图和会话录制。",
   "admin.settings.fields.clarity_project_id": "项目 ID",
   "admin.settings.tips.clarity_project_id": "填写 Clarity 跟踪代码中的项目 ID。访客接受可选 Cookie 后才加载 Clarity。",
-  "common.cookie_consent.clarity_description": "我们使用必要 Cookie 运行网站。如果您接受可选 Cookie，我们会使用 Microsoft Clarity 的分析、热图和会话录制功能来了解网站的使用情况。"
+  "common.cookie_consent.clarity_description": "我们使用必要 Cookie 运行网站。如果您接受可选 Cookie，我们会使用 Microsoft Clarity 的分析、热图和会话录制功能来了解网站的使用情况。",
+  "vikas.studio.wait_title": "免费图片交付",
+  "vikas.studio.wait_ready": "图片已生成",
+  "vikas.studio.wait_hint": "免费结果将在倒计时结束后开放查看；AI 生成可能需要更长时间。",
+  "vikas.studio.wait_timer": "距离免费查看还有 {time}",
+  "vikas.studio.wait_return": "你可以离开，回来后在“我的作品”中查看图片。",
+  "vikas.studio.wait_checking": "正在检查结果，准备好后会自动显示。",
+  "vikas.studio.wait_purchase_terms": "购买图片积分可跳过免费等待，本张图片不额外扣积分。AI 生成仍需要时间，积分可用于后续创作。",
+  "vikas.studio.wait_buy": "跳过免费等待 · {price} 购买 {count} 积分",
+  "vikas.studio.wait_before": "免费图片：提交后至少等待 {seconds} 秒。等待结束且 AI 生成完成后，结果将自动开放查看。",
+  "vikas.studio.wait_priority_hint": "你有已购图片积分，可免除免费等待倒计时。本次首张图片仍免费。",
+  "vikas.studio.wait_changed": "免费等待时间已变更，请确认更新后的时间后重试。",
+  "vikas.studio.wait_button": "等待免费查看",
+  "admin.user_detail.timeline_free_wait_viewed": "查看免费等待页面",
+  "admin.user_detail.timeline_free_wait_hidden": "免费等待时离开页面",
+  "admin.user_detail.timeline_free_wait_upgrade_clicked": "点击跳过等待购买",
+  "admin.user_detail.timeline_free_wait_result_viewed": "免费图片已显示",
+  "vikas.studio.wait_upgrade_hint": "想更快查看图片？升级快速通道，免除免费等待。"
 }

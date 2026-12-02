@@ -6,7 +6,10 @@ import {
 import { FalProvider, FalRequestError } from '@/core/ai/fal';
 import { AIMediaType, AITaskStatus } from '@/core/ai/types';
 import { getAuth } from '@/core/auth';
-import { GENERATION_CATALOG } from '@/config/generation';
+import {
+  FREE_IMAGE_WAIT_SECONDS,
+  GENERATION_CATALOG,
+} from '@/config/generation';
 import {
   acceptGeneration,
   createGeneration,
@@ -68,6 +71,13 @@ function safeError(error: unknown) {
   );
 }
 
+/** Apply the same server-side delivery gate to polls, history and downloads. */
+export async function visibleGeneration(task: GenerationTask) {
+  return generationResponse(task, {
+    priority: (await getPaidBalance(task.userId)) > 0,
+  });
+}
+
 export async function generationConfig() {
   try {
     const config = await getAllConfigs();
@@ -76,6 +86,7 @@ export async function generationConfig() {
         configured: validEvoLinkConfig(config),
         imageCredits: GENERATION_CATALOG.image.credits,
         videoCredits: GENERATION_CATALOG.video.credits,
+        freeImageWaitSeconds: FREE_IMAGE_WAIT_SECONDS,
       },
       PRIVATE
     );
@@ -110,8 +121,14 @@ export async function generationList({ request }: { request: Request }) {
   try {
     const userId = await authenticate(request, 300, 'history');
     if (userId instanceof Response) return userId;
+    const [tasks, paidCredits] = await Promise.all([
+      listGenerations(userId),
+      getPaidBalance(userId),
+    ]);
     return respData(
-      (await listGenerations(userId)).map(generationResponse),
+      tasks.map((task) =>
+        generationResponse(task, { priority: paidCredits > 0 })
+      ),
       PRIVATE
     );
   } catch (error) {
@@ -144,8 +161,9 @@ export async function generationCreate({ request }: { request: Request }) {
       aspectRatio: input.aspectRatio,
       credits: providerInput.credits,
       usePaidCredits: input.usePaidCredits,
+      quotedFreeWaitSeconds: input.quotedFreeWaitSeconds,
     });
-    if (!created) return respData(generationResponse(task), PRIVATE);
+    if (!created) return respData(await visibleGeneration(task), PRIVATE);
     const provider = new EvoLinkProvider({
       apiKey: config.evolink_api_key,
       timeoutMs: 30_000,
@@ -163,7 +181,7 @@ export async function generationCreate({ request }: { request: Request }) {
       if (!/^[a-zA-Z0-9_-]{1,128}$/.test(result.taskId))
         throw new Error('Invalid provider job reference');
       const accepted = await acceptGeneration(task, result.taskId);
-      return respData(generationResponse(accepted), PRIVATE);
+      return respData(await visibleGeneration(accepted), PRIVATE);
     } catch (error) {
       // A concrete queue rejection means no job was accepted. Network errors,
       // timeouts and 5xx responses may have accepted a paid job: do not resubmit.
@@ -177,10 +195,10 @@ export async function generationCreate({ request }: { request: Request }) {
           error:
             'The provider could not accept this generation. Your credits were restored.',
         });
-        return respData(generationResponse(failed), PRIVATE);
+        return respData(await visibleGeneration(failed), PRIVATE);
       }
       const uncertain = await markGenerationUncertain(task);
-      return respData(generationResponse(uncertain), PRIVATE);
+      return respData(await visibleGeneration(uncertain), PRIVATE);
     }
   } catch (error) {
     return safeError(error);
@@ -202,11 +220,11 @@ export async function generationGet({
     const task = await findGeneration(params.id, userId);
     if (!task) return fail('Generation not found.', 404);
     if (!['pending', 'processing'].includes(task.status) || !task.taskId)
-      return respData(generationResponse(task), PRIVATE);
+      return respData(await visibleGeneration(task), PRIVATE);
     const config = await getAllConfigs();
     try {
       return respData(
-        generationResponse(await syncGeneration(task, config)),
+        await visibleGeneration(await syncGeneration(task, config)),
         PRIVATE
       );
     } catch {
@@ -308,7 +326,12 @@ export async function generationDownload({
     const userId = await authenticate(request, 300, 'download');
     if (userId instanceof Response) return userId;
     const task = await findGeneration(params.id, userId);
-    const result = task && generationResponse(task);
+    const result = task && (await visibleGeneration(task));
+    if (result?.delivery?.waiting)
+      return fail(
+        'This free image will unlock automatically when the countdown ends.',
+        425
+      );
     const url =
       result?.status === 'success' && result.url
         ? safeGenerationDownloadUrl(result.url)

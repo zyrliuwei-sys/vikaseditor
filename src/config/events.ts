@@ -32,6 +32,10 @@ export const userEvents = {
   // Call track('paywall_hit', { feature }) where a feature needs a paid plan
   // or more credits.
   paywall_hit: { tone: 'amber', client: true },
+  free_wait_viewed: { tone: 'gray', client: true },
+  free_wait_hidden: { tone: 'gray', client: true },
+  free_wait_upgrade_clicked: { tone: 'amber', client: true },
+  free_wait_result_viewed: { tone: 'green', client: true },
   // Server only: recordEvent({ userId, kind: 'risk_flagged', detail }).
   risk_flagged: { tone: 'red' },
 } satisfies Record<string, EventDefinition>;

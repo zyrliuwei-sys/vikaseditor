@@ -18,7 +18,7 @@ export const Route = createFileRoute('/api/payment/plans')({
         try {
           const configs = await getAllConfigs();
           const providers = studioPaymentProviders(configs);
-          const products = studioProducts();
+          const products = studioProducts(request);
           const videoOffer = studioVideoOffer();
           const regionalPrices: Record<string, StudioPrice> = {};
           if (providers.includes('stripe')) {

@@ -268,7 +268,7 @@ async function buyFromStore(
   return { response, userId: user.id as string };
 }
 
-test('Indian visitors see fixed INR charges for the four one-time products', async () => {
+test('Indian visitors see fixed INR charges and one-time packs only', async () => {
   const request = new Request('http://localhost:3000/api/payment/plans', {
     headers: { 'cf-ipcountry': 'IN' },
   });
@@ -277,7 +277,7 @@ test('Indian visitors see fixed INR charges for the four one-time products', asy
   assert.equal(response.headers.get('cache-control'), 'no-store');
   const { data } = await response.json();
   const amounts = {
-    vikas_single_video: 37_900,
+    vikas_single_video: 19_900,
     vikas_starter_once: 84_900,
     vikas_creator_once: 274_900,
     vikas_studio_once: 749_900,
@@ -294,7 +294,11 @@ test('Indian visitors see fixed INR charges for the four one-time products', asy
   assert.deepEqual(data.providers, ['stripe', 'paypal']);
   assert.equal(
     formatStudioPrice(studioPlanPrice(data.videoOffer, data), 'en'),
-    '₹379'
+    '₹199'
+  );
+  assert.deepEqual(
+    data.products.map((p: { productId: string }) => p.productId),
+    ['vikas_starter_once', 'vikas_creator_once', 'vikas_studio_once']
   );
   assert.equal(
     formatStudioPrice(
@@ -307,7 +311,13 @@ test('Indian visitors see fixed INR charges for the four one-time products', asy
   const us = await getPlans({
     request: new Request(request.url, { headers: { 'cf-ipcountry': 'US' } }),
   });
-  assert.deepEqual((await us.json()).data.regionalPrices, {});
+  const usData = (await us.json()).data;
+  assert.deepEqual(usData.regionalPrices, {});
+  assert.ok(
+    usData.products.some(
+      (p: { productId: string }) => p.productId === 'vikas_starter_monthly'
+    )
+  );
   const worker = await getPlans({
     request: Object.assign(new Request(request.url), { cf: { country: 'IN' } }),
   });
@@ -368,7 +378,7 @@ test('Indian visitors see fixed INR charges for the four one-time products', asy
   }
 });
 
-test('checkout rejects stale or forged quotes and keeps legacy and monthly USD pricing', async () => {
+test('checkout rejects stale or forged quotes, keeps legacy USD pricing and refuses monthly in India', async () => {
   const openSessions = sessions.size;
   for (const { country, amount, currency } of [
     { country: 'US', amount: 84_900, currency: 'inr' },
@@ -382,16 +392,27 @@ test('checkout rejects stale or forged quotes and keeps legacy and monthly USD p
     assert.equal(response.status, 409);
   }
   assert.equal(sessions.size, openSessions);
-  for (const productId of ['vikas_starter_once', 'vikas_starter_monthly']) {
-    const { response, userId } = await buyFromStore(productId, 'IN');
+  {
+    const { response, userId } = await buyFromStore('vikas_starter_once', 'IN');
     assert.equal(response.status, 200);
     const [row] = await db()
       .select()
       .from(schema.order)
       .where(eq(schema.order.userId, userId));
     assert.equal(row.currency, 'usd');
-    assert.equal(row.amount, productId.endsWith('_monthly') ? 1900 : 900);
+    assert.equal(row.amount, 900);
   }
+  const before = sessions.size;
+  const monthly = await buyFromStore('vikas_starter_monthly', 'IN');
+  assert.equal(monthly.response.status, 403);
+  const refused = await db()
+    .select()
+    .from(schema.order)
+    .where(eq(schema.order.userId, monthly.userId));
+  assert.equal(refused.length, 0);
+  assert.equal(sessions.size, before);
+  const us = await buyFromStore('vikas_starter_monthly', 'US');
+  assert.equal(us.response.status, 200);
 });
 
 test('all six packages use catalog amounts, correct billing modes and idempotent creation', async () => {

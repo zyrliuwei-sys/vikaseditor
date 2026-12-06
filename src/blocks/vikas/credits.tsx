@@ -17,7 +17,7 @@ import { VikasPricingCards } from '@/components/vikas/pricing-cards';
 import { StudioPaymentDialog } from './studio-payment-dialog';
 
 export function VikasCredits() {
-  const [billing, setBilling] = useState<'one-time' | 'subscription'>(
+  const [billingChoice, setBilling] = useState<'one-time' | 'subscription'>(
     'one-time'
   );
   const { data: session, isPending: sessionPending } = useSession();
@@ -28,6 +28,11 @@ export function VikasCredits() {
   });
   const { plans } = payment;
   const videoOffer = plans.data?.videoOffer;
+  // Some regions (India) are sold one-time packs only; the API omits monthly.
+  const hasMonthly = Boolean(
+    plans.data?.products.some((p) => p.type === 'subscription')
+  );
+  const billing = hasMonthly || !plans.data ? billingChoice : 'one-time';
   const showUsdRate =
     billing === 'subscription' ||
     !Object.keys(plans.data?.regionalPrices ?? {}).length;
@@ -110,26 +115,28 @@ export function VikasCredits() {
           </button>
         </div>
       )}
-      <div
-        className="vikas-billing-tabs"
-        role="group"
-        aria-label={m['vikas.pricing.billing_label']()}
-      >
-        <button
-          type="button"
-          aria-pressed={billing === 'one-time'}
-          onClick={() => setBilling('one-time')}
+      {hasMonthly && (
+        <div
+          className="vikas-billing-tabs"
+          role="group"
+          aria-label={m['vikas.pricing.billing_label']()}
         >
-          {m['vikas.pricing.once']()}
-        </button>
-        <button
-          type="button"
-          aria-pressed={billing === 'subscription'}
-          onClick={() => setBilling('subscription')}
-        >
-          {m['vikas.pricing.monthly']()}
-        </button>
-      </div>
+          <button
+            type="button"
+            aria-pressed={billing === 'one-time'}
+            onClick={() => setBilling('one-time')}
+          >
+            {m['vikas.pricing.once']()}
+          </button>
+          <button
+            type="button"
+            aria-pressed={billing === 'subscription'}
+            onClick={() => setBilling('subscription')}
+          >
+            {m['vikas.pricing.monthly']()}
+          </button>
+        </div>
+      )}
       {showUsdRate && (
         <p className="vikas-pricing-rate">{m['vikas.pricing.rate']()}</p>
       )}

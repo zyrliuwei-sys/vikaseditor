@@ -3,11 +3,13 @@ import { resolveCharge } from '@/server/payment/charge';
 import {
   matchesStudioPrice,
   selectStudioPaymentProvider,
+  studioOneTimeOnly,
   studioRegionalPrice,
 } from '@/server/payment/storefront';
 import { recordRequestJourney } from '@/server/visitor-journey';
 
 import { getAuth } from '@/core/auth';
+import { PaymentType } from '@/core/payment/types';
 import { getPricingProduct } from '@/config/pricing';
 import { getAllConfigs } from '@/modules/config/service';
 import { createCheckout } from '@/modules/payment/service';
@@ -81,6 +83,16 @@ async function POST({ request }: { request: Request }) {
     // Guest post packages are bought against an approved submission only.
     if (product.kind === 'guest_post') {
       return respErr('Unknown product');
+    }
+    if (
+      product.productId.startsWith('vikas_') &&
+      product.type === PaymentType.SUBSCRIPTION &&
+      studioOneTimeOnly(request)
+    ) {
+      return respErr(
+        'Monthly plans are not available in your region. Choose a one-time pack. No payment has been taken.',
+        { status: 403 }
+      );
     }
 
     // Catalog price for the chosen provider (CNY providers, admin test

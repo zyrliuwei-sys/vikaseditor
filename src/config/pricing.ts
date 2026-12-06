@@ -58,7 +58,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 399,
     currency: 'usd',
-    inrPriceInPaise: 37_900,
+    inrPriceInPaise: 19_900,
     credits: GENERATION_CATALOG.video.credits,
     creditsValidDays: 0,
     kind: 'video_pass',

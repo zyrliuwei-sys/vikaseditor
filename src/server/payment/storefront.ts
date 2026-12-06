@@ -1,3 +1,4 @@
+import { PaymentType } from '@/core/payment/types';
 import {
   getPricingProduct,
   listPricingProducts,
@@ -52,10 +53,30 @@ export function selectStudioPaymentProvider(
   return available.find((p) => p === requested) ?? null;
 }
 
-export function studioProducts() {
+export function studioProducts(request?: Request) {
+  const oneTimeOnly = request ? studioOneTimeOnly(request) : false;
   return listPricingProducts().filter(
-    (p) => p.productId.startsWith('vikas_') && p.kind !== 'video_pass'
+    (p) =>
+      p.productId.startsWith('vikas_') &&
+      p.kind !== 'video_pass' &&
+      !(oneTimeOnly && p.type === PaymentType.SUBSCRIPTION)
   );
+}
+
+/** Visitor country from Cloudflare metadata (Workers) or its forwarded header. */
+export function requestCountry(request: Request) {
+  return (
+    (request as Request & { cf?: { country?: string | null } }).cf?.country ??
+    request.headers.get('cf-ipcountry')
+  );
+}
+
+/**
+ * Indian cards fail recurring charges often (RBI e-mandate rules), so
+ * visitors from India are sold one-time packs only.
+ */
+export function studioOneTimeOnly(request: Request) {
+  return requestCountry(request) === 'IN';
 }
 
 export const studioVideoOffer = () =>
@@ -66,10 +87,7 @@ export function studioRegionalPrice(
   provider: StudioPaymentProvider,
   request: Request
 ): StudioPrice | undefined {
-  // On Workers, prefer Cloudflare's request metadata over the forwarded header.
-  const country =
-    (request as Request & { cf?: { country?: string | null } }).cf?.country ??
-    request.headers.get('cf-ipcountry');
+  const country = requestCountry(request);
   if (provider === 'stripe' && country === 'IN' && product.inrPriceInPaise) {
     return { amount: product.inrPriceInPaise, currency: 'inr' };
   }

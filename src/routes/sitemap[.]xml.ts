@@ -9,7 +9,6 @@ const STATIC_PATHS = [
   '',
   '/pricing',
   '/create',
-  '/create/image',
   '/create/video',
   '/privacy-policy',
   '/terms-of-service',

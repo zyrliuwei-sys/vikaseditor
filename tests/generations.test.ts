@@ -202,7 +202,7 @@ test('only bounded raster data URLs and known request fields are accepted', asyn
   const video = generationProviderInput(
     parseGenerationInput({ ...base, image: photo, mediaType: 'video' })
   );
-  assert.equal(video.credits, 796);
+  assert.equal(video.credits, 300);
   assert.equal(video.options.duration, 5);
   assert.equal(video.options.aspect_ratio, 'adaptive');
 });
@@ -424,7 +424,7 @@ test('trial is image-only, gifts cannot fund videos, and failed free images refu
     ...(await taskParams(user)),
     mediaType: 'video' as const,
     model: 'seedance-2.0-image-to-video',
-    credits: 796,
+    credits: 300,
   };
   await assert.rejects(createGeneration(video), /Not enough credits/);
   assert.equal(await imageTrialAvailable(user, 51), true);
@@ -476,11 +476,11 @@ test('concurrent free quotes cannot spend purchased credits after another tab us
 });
 
 test('paid credits enable video and cannot be spent twice concurrently', async () => {
-  const user = await account(796, false);
+  const user = await account(300, false);
   const params = await Promise.all([taskParams(user), taskParams(user)]);
   const results = await Promise.allSettled(
     params.map((p) =>
-      createGeneration({ ...p, mediaType: 'video', credits: 796 })
+      createGeneration({ ...p, mediaType: 'video', credits: 300 })
     )
   );
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
@@ -492,7 +492,7 @@ test('a paid-only debit aborts atomically when its payment begins refunding', as
   const user = await account(1000);
   const plan = await planConsume({
     userId: user,
-    credits: 796,
+    credits: 300,
     paidOnly: true,
   });
   assert.ok(plan);
@@ -506,12 +506,12 @@ test('a paid-only debit aborts atomically when its payment begins refunding', as
 });
 
 test('a video pass requires positive settled payment, cannot fund an image, and is spent by only one concurrent video', async () => {
-  const user = await account(796);
+  const user = await account(300);
   const video = async () => ({
     ...(await taskParams(user)),
     mediaType: 'video' as const,
     model: 'seedance-2.0-image-to-video',
-    credits: 796,
+    credits: 300,
   });
   await db()
     .update(schema.credit)
@@ -535,7 +535,7 @@ test('a video pass requires positive settled payment, cannot fund an image, and 
     .set({ paymentAmount: 399 })
     .where(eq(schema.order.orderNo, `order-${user}`));
   assert.equal(await getPaidBalance(user), 0);
-  assert.equal(await getPaidBalance(user, true), 796);
+  assert.equal(await getPaidBalance(user, true), 300);
   await assert.rejects(
     createGeneration(await taskParams(user)),
     /Not enough credits/
@@ -552,7 +552,7 @@ test('a video pass requires positive settled payment, cannot fund an image, and 
     finishGeneration(task, { status: 'failed', error: 'Confirmed failure' }),
     finishGeneration(task, { status: 'failed', error: 'Confirmed failure' }),
   ]);
-  assert.equal(await getPaidBalance(user, true), 796);
+  assert.equal(await getPaidBalance(user, true), 300);
   assert.equal(await getPaidBalance(user), 0);
 });
 

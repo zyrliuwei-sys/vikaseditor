@@ -166,7 +166,7 @@ test('six real packages preserve the 8x base rate without demo discounts', () =>
     else assert.equal(product.creditsValidDays, 0);
   }
   assert.equal(GENERATION_CATALOG.image.credits, Math.ceil((63 * 8) / 10));
-  assert.equal(GENERATION_CATALOG.video.credits, Math.ceil((199 * 5 * 8) / 10));
+  assert.equal(GENERATION_CATALOG.video.credits, 300);
   assert.equal(getPricingProduct('starter_monthly'), null);
   assert.equal(getPricingProduct('toString'), null);
   assert.equal(

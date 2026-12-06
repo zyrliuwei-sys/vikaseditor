@@ -9,7 +9,7 @@ test('Clarity is limited to the public creation funnel', () => {
     '/',
     '/pricing',
     '/create',
-    '/create/image/',
+    '/create/video/',
     '/create/video',
     '/template/cinematic-push',
   ]) {
@@ -22,6 +22,7 @@ test('Clarity is limited to the public creation funnel', () => {
     '/admin',
     '/api/payment/callback',
     '/create/internal',
+    '/create/image',
     '/blog',
     '/pricing-comparison',
   ]) {

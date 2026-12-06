@@ -11,6 +11,7 @@ import { getAuth } from '@/core/auth';
 import {
   FREE_IMAGE_WAIT_SECONDS,
   GENERATION_CATALOG,
+  IMAGE_GENERATION_ENABLED,
 } from '@/config/generation';
 import {
   acceptGeneration,
@@ -104,7 +105,9 @@ export async function generationAccess({ request }: { request: Request }) {
     const [paidCredits, videoPaidCredits, trial] = await Promise.all([
       getPaidBalance(userId),
       getPaidBalance(userId, true),
-      imageTrialAccess(userId, GENERATION_CATALOG.image.credits),
+      IMAGE_GENERATION_ENABLED
+        ? imageTrialAccess(userId, GENERATION_CATALOG.image.credits)
+        : { freeImageAvailable: false, trialPaused: false },
     ]);
     return respData(
       {
@@ -146,6 +149,11 @@ export async function generationCreate({ request }: { request: Request }) {
     const userId = await authenticate(request, 2000, 'create');
     if (userId instanceof Response) return userId;
     const input = await readGenerationInput(request);
+    if (input.mediaType === 'image' && !IMAGE_GENERATION_ENABLED)
+      return fail(
+        'Image generation is no longer available. Upload a photo to create a 5-second video.',
+        410
+      );
     const config = await getAllConfigs();
     if (!validEvoLinkConfig(config))
       return fail(

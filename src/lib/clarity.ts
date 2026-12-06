@@ -2,6 +2,7 @@ import { readCookieConsent } from './cookie-consent';
 
 const CONVERSION_EVENTS = new Set([
   'hero_free_image_clicked',
+  'hero_video_clicked',
   'template_cta_clicked',
   'studio_viewed',
   'generation_started',
@@ -39,9 +40,8 @@ declare global {
 export function isClarityPage(pathname: string): boolean {
   pathname = pathname.replace(/\/+$/, '') || '/';
   return (
-    ['/', '/pricing', '/create', '/create/image', '/create/video'].includes(
-      pathname
-    ) || pathname.startsWith('/template/')
+    ['/', '/pricing', '/create', '/create/video'].includes(pathname) ||
+    pathname.startsWith('/template/')
   );
 }
 

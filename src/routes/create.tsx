@@ -31,8 +31,7 @@ export const Route = createFileRoute('/create')({
   component: CreatePage,
 });
 function CreatePage() {
-  const { mode, template } = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const { template } = Route.useSearch();
   return (
     <div className="vikas-site">
       <Header />
@@ -40,19 +39,7 @@ function CreatePage() {
         <p className="vikas-entry-notice">
           {m['vikas.template_page.availability']()}
         </p>
-        <VikasCreate
-          mode={mode === 'video' ? 'video' : 'image'}
-          templateId={template}
-          onModeChange={(nextMode) => {
-            void navigate({
-              to: nextMode === 'video' ? '/create/video' : '/create/image',
-              search: {},
-              hash: 'studio',
-              replace: true,
-              resetScroll: false,
-            });
-          }}
-        />
+        <VikasCreate mode="video" templateId={template} />
       </main>
       <Footer />
     </div>

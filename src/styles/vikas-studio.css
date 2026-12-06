@@ -975,3 +975,14 @@
   font-size: 14px;
   line-height: 1.6;
 }
+
+/* Phones: the offer is a compact price line; the upload comes first. */
+@media (max-width: 640px) {
+  .vs-motion-example {
+    display: none;
+  }
+  .vs-video-offer {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+}

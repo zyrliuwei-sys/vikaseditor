@@ -46,7 +46,7 @@ export function VikasHome() {
     return () => observer.disconnect();
   }, []);
   const [selection, setSelection] = useState<StudioSelection>({
-    mode: 'image',
+    mode: 'video',
     templateId: templates[0].id,
     revision: 0,
   });
@@ -96,7 +96,7 @@ export function VikasHome() {
       <VikasVideoStory onCreate={() => selectTemplate(templates[7])} />
       <VikasIntroduction />
       <VikasStyleGuide />
-      <VikasPromptGuide onUse={(prompt) => create('image', prompt)} />
+      <VikasPromptGuide onUse={(prompt) => create('video', prompt)} />
       <VikasGuides />
       <VikasFAQ />
     </>

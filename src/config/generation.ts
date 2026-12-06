@@ -9,13 +9,20 @@ export const GENERATION_CATALOG = {
     quality: '1K',
   },
   video: {
-    // Standard 720p: $0.199/second × 5 seconds × 8 × 100 credits/USD.
-    credits: 796,
+    // Standard 720p costs $0.199/second × 5 seconds ≈ $1 upstream. Priced at
+    // 3× so every pack (100 credits/USD) beats the single-video price per video.
+    credits: 300,
     model: 'seedance-2.0-image-to-video',
     duration: 5,
     quality: '720p',
   },
 } as const;
+
+/**
+ * The site sells photo-to-video only. Image generation (and the free image
+ * that came with it) is switched off; the server refuses image requests.
+ */
+export const IMAGE_GENERATION_ENABLED = false;
 
 /** Disclosed minimum delivery time for new free images. */
 export const FREE_IMAGE_WAIT_SECONDS = 120;

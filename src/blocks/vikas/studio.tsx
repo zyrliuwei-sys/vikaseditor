@@ -98,7 +98,9 @@ export function VikasStudio({
   const initialTemplate = templates.find(
     (item) => item.id === selection.templateId
   );
-  const [mode, setMode] = useState<MediaMode>(selection.mode);
+  // Video only: image generation is switched off (IMAGE_GENERATION_ENABLED).
+  const [, setMode] = useState<MediaMode>('video');
+  const mode = 'video' as MediaMode;
   const [templateId, setTemplateId] = useState(initialTemplate?.id ?? '');
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState('');
@@ -152,7 +154,7 @@ export function VikasStudio({
       const short =
         mode === 'video'
           ? (query.state.data?.videoPaidCredits ?? 0) <
-            (capabilities.data?.videoCredits ?? 796)
+            (capabilities.data?.videoCredits ?? 300)
           : (query.state.data?.paidCredits ?? 0) <
             (capabilities.data?.imageCredits ?? 51);
       return short ? 2500 : false;
@@ -222,7 +224,7 @@ export function VikasStudio({
   const selectedTemplate = templates.find((item) => item.id === templateId);
   const credits =
     mode === 'video'
-      ? (capabilities.data?.videoCredits ?? 796)
+      ? (capabilities.data?.videoCredits ?? 300)
       : (capabilities.data?.imageCredits ?? 51);
   const freeImage =
     mode === 'image' && access.data?.freeImageAvailable === true;
@@ -807,30 +809,6 @@ export function VikasStudio({
               </button>
             </div>
           )}
-          <div
-            className="vs-mode-switch"
-            role="group"
-            aria-label={m['vikas.studio.mode_label']()}
-          >
-            <button
-              type="button"
-              aria-pressed={mode === 'image'}
-              onClick={() => changeMode('image')}
-            >
-              <ImageIcon size={16} />
-              {m['vikas.studio.image']()}
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === 'video'}
-              onClick={() => changeMode('video')}
-            >
-              <Film size={16} />
-              {m['vikas.studio.video']()}
-              <span className="vs-duration">5s</span>
-            </button>
-          </div>
-
           {checkoutReturn && (
             <p role="status" className="vs-checkout-status">
               {checkoutReturn === 'cancel'
@@ -894,18 +872,6 @@ export function VikasStudio({
                   </figcaption>
                 </figure>
               </div>
-              {!sessionPending &&
-                (!session?.user ||
-                  (needsPayment && access.data?.freeImageAvailable)) && (
-                  <button
-                    type="button"
-                    className="vs-text-button"
-                    onClick={() => void changeMode('image')}
-                  >
-                    {m['vikas.studio.try_image_first']()}
-                    <ArrowRight size={15} />
-                  </button>
-                )}
             </div>
           )}
 

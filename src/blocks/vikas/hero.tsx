@@ -1,5 +1,5 @@
 import type { VikasTemplate } from '@/types/vikas';
-import { ArrowRight, ArrowUpRight, ImagePlus } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Film } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { trackMarketingEvent } from '@/lib/marketing-analytics';
@@ -26,15 +26,15 @@ export function VikasHero({
           </p>
           <div className="vikas-hero-actions">
             <Link
-              href="/create/image#studio"
+              href="/create/video#studio"
               className="vikas-button"
               onClick={() => {
-                trackMarketingEvent('hero_free_image_clicked', {
-                  mode: 'image',
+                trackMarketingEvent('hero_video_clicked', {
+                  mode: 'video',
                 });
               }}
             >
-              <ImagePlus size={18} />
+              <Film size={18} />
               {m['vikas.hero.upload']()}
             </Link>
             <a href="#templates" className="vikas-hero-explore">

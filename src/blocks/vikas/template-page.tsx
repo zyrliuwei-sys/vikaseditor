@@ -59,7 +59,7 @@ export function VikasTemplatePage({
           )}
           <p className="vikas-template-effect">{copy.effect}</p>
           <Link
-            href={`/create?mode=${template.mediaType}&template=${encodeURIComponent(template.id)}`}
+            href={`/create?template=${encodeURIComponent(template.id)}`}
             className="vikas-button"
             onClick={() =>
               trackMarketingEvent('template_cta_clicked', {

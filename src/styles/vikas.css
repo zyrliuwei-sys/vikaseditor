@@ -2077,3 +2077,27 @@ html[lang='zh'] .vikas-hero h1 > span {
   color: var(--muted-foreground);
   margin: 20px 0;
 }
+
+/* Phones: keep the create flow, drop long-form content (desktop keeps it). */
+@media (max-width: 640px) {
+  .vikas-entry-notice,
+  .vikas-hero-description,
+  .vikas-create-heading > div > p:not(.vikas-eyebrow),
+  .vikas-create-mark,
+  .vikas-how,
+  .vikas-video-story,
+  .vikas-introduction,
+  .vikas-style-guide,
+  .vikas-prompt-guide,
+  .vikas-guides,
+  .vikas-credits-grid,
+  .vikas-credit-explainer {
+    display: none;
+  }
+  .vikas-create-heading {
+    padding: 20px 0 4px;
+  }
+  .vikas-create-heading h1 {
+    font-size: 30px;
+  }
+}

@@ -28,7 +28,6 @@ export function Header() {
       signUpHref={`/sign-up?callbackUrl=${encodeURIComponent(callbackUrl)}`}
       links={[
         { href: '/#templates', label: m['vikas.nav.templates']() },
-        { href: '/create/image', label: m['vikas.nav.image']() },
         { href: '/create/video', label: m['vikas.nav.video']() },
         { href: '/pricing', label: m['vikas.footer.credits']() },
       ]}

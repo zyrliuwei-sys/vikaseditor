@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { GenerationCapabilities } from '@/types/vikas';
-import { ArrowRight, Film, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, Film } from 'lucide-react';
 
 import { useSession } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
@@ -15,6 +15,12 @@ import { VikasArtwork } from '@/components/vikas/artwork';
 import { VikasPricingCards } from '@/components/vikas/pricing-cards';
 
 import { StudioPaymentDialog } from './studio-payment-dialog';
+
+function equivalent(videos: number) {
+  return videos === 1
+    ? m['vikas.pricing.video_equivalent_one']()
+    : m['vikas.pricing.video_equivalent']({ videos });
+}
 
 export function VikasCredits() {
   const [billingChoice, setBilling] = useState<'one-time' | 'subscription'>(
@@ -65,13 +71,6 @@ export function VikasCredits() {
   });
   const formats = [
     {
-      title: m['vikas.credits.image'](),
-      description: m['vikas.credits.image_detail'](),
-      cost: config.data?.imageCredits,
-      icon: ImageIcon,
-      artwork: 1,
-    },
-    {
       title: m['vikas.credits.video'](),
       description: m['vikas.credits.video_detail'](),
       cost: config.data?.videoCredits,
@@ -84,13 +83,11 @@ export function VikasCredits() {
       <div className="vikas-credits-heading">
         <p className="vikas-eyebrow">{m['vikas.footer.credits']()}</p>
         <h1>{m['vikas.credits.title']()}</h1>
-        <p>{m['vikas.credits.description']()}</p>
-      </div>
-      <div className="vikas-pricing-trial">
-        <span>{m['vikas.pricing.free']()}</span>
-        <Link href="/create/image">
-          {m['vikas.pricing.try_free']()} <ArrowRight size={15} />
-        </Link>
+        <p>
+          {hasMonthly || !plans.data
+            ? m['vikas.credits.description']()
+            : m['vikas.credits.description_once']()}
+        </p>
       </div>
       {videoOffer && Boolean(plans.data?.providers.length) && (
         <div className="vikas-single-video-offer">
@@ -182,14 +179,9 @@ export function VikasCredits() {
                     ? m['vikas.pricing.subscribe']()
                     : m['vikas.pricing.buy'](),
               details: [
-                m['vikas.pricing.equivalent']({
-                  images: Math.floor(
-                    p.credits / (config.data?.imageCredits || 51)
-                  ),
-                  videos: Math.floor(
-                    p.credits / (config.data?.videoCredits || 796)
-                  ),
-                }),
+                equivalent(
+                  Math.floor(p.credits / (config.data?.videoCredits || 300))
+                ),
                 m['vikas.pricing.all_models'](),
                 billing === 'subscription'
                   ? m['vikas.pricing.month_expiry']()
@@ -249,7 +241,7 @@ export function VikasCredits() {
         </p>
       )}
       <div className="vikas-credit-links">
-        <Link href="/create" className="vikas-button">
+        <Link href="/create/video" className="vikas-button">
           {m['vikas.nav.start']()}
           <ArrowRight size={16} />
         </Link>

@@ -11,7 +11,7 @@ export function getVikasTemplates(locale = getLocale()): VikasTemplate[] {
       description: m['vikas.template.golden-hour.description']({}, { locale }),
       prompt: m['vikas.template.golden-hour.prompt']({}, { locale }),
       category: 'cinematic',
-      mediaType: 'image',
+      mediaType: 'video',
       artwork: 0,
     },
     {
@@ -23,7 +23,7 @@ export function getVikasTemplates(locale = getLocale()): VikasTemplate[] {
       ),
       prompt: m['vikas.template.emerald-saree.prompt']({}, { locale }),
       category: 'fashion',
-      mediaType: 'image',
+      mediaType: 'video',
       artwork: 1,
     },
     {
@@ -35,7 +35,7 @@ export function getVikasTemplates(locale = getLocale()): VikasTemplate[] {
       ),
       prompt: m['vikas.template.midnight-city.prompt']({}, { locale }),
       category: 'cinematic',
-      mediaType: 'image',
+      mediaType: 'video',
       artwork: 2,
     },
     {
@@ -44,7 +44,7 @@ export function getVikasTemplates(locale = getLocale()): VikasTemplate[] {
       description: m['vikas.template.diwali-glow.description']({}, { locale }),
       prompt: m['vikas.template.diwali-glow.prompt']({}, { locale }),
       category: 'festival',
-      mediaType: 'image',
+      mediaType: 'video',
       artwork: 3,
     },
     {
@@ -56,7 +56,7 @@ export function getVikasTemplates(locale = getLocale()): VikasTemplate[] {
       ),
       prompt: m['vikas.template.sunset-together.prompt']({}, { locale }),
       category: 'couple',
-      mediaType: 'image',
+      mediaType: 'video',
       artwork: 4,
     },
     {
@@ -68,7 +68,7 @@ export function getVikasTemplates(locale = getLocale()): VikasTemplate[] {
       ),
       prompt: m['vikas.template.pink-editorial.prompt']({}, { locale }),
       category: 'fashion',
-      mediaType: 'image',
+      mediaType: 'video',
       artwork: 5,
     },
     {

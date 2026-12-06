@@ -49,6 +49,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { VikasArtwork } from '@/components/vikas/artwork';
 
 import { StudioDeliveryWait } from './delivery-wait';
+import { PhotoMotionPreview, RedoPromise } from './photo-motion-preview';
 import { StudioPaymentDialog } from './studio-payment-dialog';
 
 import '@/styles/vikas-studio.css';
@@ -721,6 +722,32 @@ export function VikasStudio({
     }
   }
 
+  function sketchAction() {
+    if (sessionPending || working) return null;
+    if (!session?.user)
+      return (
+        <button
+          type="button"
+          className="vs-generate"
+          onClick={() => void enterSignIn()}
+        >
+          <span>{m['vikas.studio.sketch_sign_in']()}</span>
+          <ArrowRight size={18} />
+        </button>
+      );
+    if (needsPayment && videoPrice && canChoosePayment && configured)
+      return (
+        <>
+          <button type="button" className="vs-generate" onClick={buyInStudio}>
+            <span>{m['vikas.studio.buy_video']({ price: videoPrice })}</span>
+            <ArrowRight size={18} />
+          </button>
+          <RedoPromise />
+        </>
+      );
+    return null;
+  }
+
   async function enterSignIn() {
     trackMarketingEvent('auth_prompt_clicked', { mode });
     await saveDraft(draftScope, mode, templateId, photo, draftValues);
@@ -828,6 +855,7 @@ export function VikasStudio({
                     ? m['vikas.studio.video_offer_price']({ price: videoPrice })
                     : m['vikas.studio.video_paywall']()}
                 </p>
+                <RedoPromise />
               </div>
               {videoPrice &&
                 needsPayment &&
@@ -962,6 +990,15 @@ export function VikasStudio({
                 <Info size={15} />
                 {photoError}
               </p>
+            )}
+            {photoPreview && (
+              <PhotoMotionPreview
+                className="is-inline"
+                src={photoPreview}
+                templateId={selectedTemplate?.id}
+                title={selectedTemplate?.title}
+                action={sketchAction()}
+              />
             )}
           </div>
 
@@ -1500,6 +1537,14 @@ export function VikasStudio({
                     {m['vikas.studio.back_to_preview']()}
                   </button>
                 </div>
+              ) : photoPreview ? (
+                <PhotoMotionPreview
+                  className="is-panel"
+                  src={photoPreview}
+                  templateId={selectedTemplate?.id}
+                  title={selectedTemplate?.title}
+                  action={sketchAction()}
+                />
               ) : (
                 <div className="vs-style-preview">
                   <VikasArtwork

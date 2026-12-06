@@ -986,3 +986,219 @@
     gap: 10px;
   }
 }
+
+/* ---- In-browser motion sketch of the visitor's own photo (no AI call) ---- */
+.vs-photo-motion {
+  display: grid;
+  gap: 14px;
+}
+.vs-photo-motion.is-panel {
+  flex: 1;
+  padding: 16px;
+  align-content: start;
+}
+.vs-photo-motion.is-inline {
+  display: none;
+  margin-top: 12px;
+}
+.vs-photo-motion-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  max-height: 520px;
+  border-radius: 5px;
+  background: #0d100b;
+}
+.vs-photo-motion-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 38%;
+  animation: vs-push 7s ease-in-out infinite alternate;
+}
+.vs-photo-motion-copy h3 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+.vs-photo-motion-copy p {
+  margin: 6px 0 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.vs-photo-motion-copy .vs-generate {
+  width: 100%;
+}
+.vs-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vs-fx-warm {
+  background: linear-gradient(160deg, #ffb45a33, transparent 55%, #ff7a2a26);
+  mix-blend-mode: soft-light;
+}
+.vs-fx-cool {
+  background: linear-gradient(180deg, #1a3a6640, transparent 50%, #00c8d433);
+  mix-blend-mode: soft-light;
+}
+.vs-fx-pink {
+  background: linear-gradient(140deg, #ff6fa833, transparent 60%);
+  mix-blend-mode: soft-light;
+}
+.vs-fx-soft {
+  background: radial-gradient(circle at 50% 35%, #fff3e01f, transparent 65%);
+}
+.vs-fx-sweep {
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    #fff1d040 48%,
+    transparent 62%
+  );
+  background-size: 250% 100%;
+  animation: vs-sweep 5.5s ease-in-out infinite;
+}
+.vs-fx-dust,
+.vs-fx-sparkle {
+  background-image:
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 60%, #fff7 50%, transparent 51%),
+    radial-gradient(2px 2px at 40% 80%, #ffe6b088 50%, transparent 51%),
+    radial-gradient(1px 1px at 85% 20%, #fff6 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 55% 45%, #ffd58a77 50%, transparent 51%);
+  background-size: 180px 220px;
+  animation: vs-float 9s linear infinite;
+}
+.vs-fx-sparkle {
+  background-image:
+    radial-gradient(2px 2px at 15% 70%, #ffd27acc 50%, transparent 51%),
+    radial-gradient(3px 3px at 65% 85%, #ffb347aa 50%, transparent 51%),
+    radial-gradient(2px 2px at 80% 40%, #ffe9a8bb 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 35% 30%, #fff1 50%, transparent 51%);
+  animation-duration: 6s;
+}
+.vs-fx-rain {
+  background-image: repeating-linear-gradient(
+    100deg,
+    transparent 0 9px,
+    #c8e6ff22 9px 10px,
+    transparent 10px 23px
+  );
+  background-size: 100% 200px;
+  animation: vs-rain 0.7s linear infinite;
+}
+.vs-fx-neon {
+  background:
+    radial-gradient(circle at 85% 25%, #00e0ff40, transparent 45%),
+    radial-gradient(circle at 10% 70%, #ff3fa433, transparent 40%);
+  animation: vs-flicker 3.2s steps(1) infinite;
+}
+.vs-fx-flicker {
+  background: radial-gradient(circle at 50% 90%, #ffa63a3a, transparent 60%);
+  animation: vs-glow 1.6s ease-in-out infinite alternate;
+}
+.vs-fx-drift {
+  animation: none;
+}
+.vs-photo-motion-frame:has(.vs-fx-drift) img {
+  animation-name: vs-drift;
+}
+.vs-redo-promise {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.vs-redo-promise svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary);
+}
+.vs-redo-promise a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@keyframes vs-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+@keyframes vs-drift {
+  from {
+    transform: scale(1.06) translateX(-2%);
+  }
+  to {
+    transform: scale(1.12) translateX(2%);
+  }
+}
+@keyframes vs-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@keyframes vs-float {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 30px -220px;
+  }
+}
+@keyframes vs-rain {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -30px 200px;
+  }
+}
+@keyframes vs-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  73% {
+    opacity: 0.7;
+  }
+}
+@keyframes vs-glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  .vs-photo-motion.is-inline {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-photo-motion-frame img,
+  .vs-fx {
+    animation: none !important;
+  }
+}

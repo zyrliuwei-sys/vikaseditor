@@ -14,6 +14,7 @@ import { useStudioCheckout } from '@/hooks/use-studio-checkout';
 import { VikasArtwork } from '@/components/vikas/artwork';
 import { VikasPricingCards } from '@/components/vikas/pricing-cards';
 
+import { RedoPromise } from './photo-motion-preview';
 import { StudioPaymentDialog } from './studio-payment-dialog';
 
 function equivalent(videos: number) {
@@ -94,6 +95,7 @@ export function VikasCredits() {
           <div>
             <strong>{m['vikas.pricing.single_video']()}</strong>
             <p>{m['vikas.pricing.single_video_allowance']()}</p>
+            <RedoPromise />
           </div>
           <button
             type="button"

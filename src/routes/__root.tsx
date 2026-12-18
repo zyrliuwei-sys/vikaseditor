@@ -206,6 +206,8 @@ function RootComponent() {
         {/* Appearance on: toasts follow the theme (globals.css). */}
         <Toaster
           position="top-center"
+          // Phones: sit below the 68px sticky nav so logo and menu stay tappable.
+          mobileOffset={{ top: 80 }}
           richColors={!analytics?.appearanceEnabled}
         />
         <GoogleOneTap />

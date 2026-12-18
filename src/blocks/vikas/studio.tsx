@@ -109,6 +109,9 @@ export function VikasStudio({
   const [error, setError] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [balanceChecked, setBalanceChecked] = useState(false);
+  // Phones only: the template prompt stays folded until someone wants to edit it.
+  const [promptOpen, setPromptOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<GenerationResult | null>(
     null
   );
@@ -237,6 +240,7 @@ export function VikasStudio({
   const needsPayment = Boolean(
     session?.user && access.data && !freeImage && availableCredits < credits
   );
+  const mustPay = needsPayment || (!sessionPending && !session?.user);
   const configured = capabilities.data?.configured === true;
   const resultUrl =
     result?.url && /^https?:\/\//i.test(result.url) ? result.url : undefined;
@@ -288,6 +292,12 @@ export function VikasStudio({
           .max(2000, m['vikas.studio.prompt_length']()),
         aspectRatio: z.enum(ASPECT_RATIOS),
       }),
+    },
+    onSubmitInvalid: () => {
+      setPromptOpen(true);
+      requestAnimationFrame(() =>
+        document.getElementById('vikas-prompt')?.focus()
+      );
     },
     onSubmit: async ({ value }) => {
       setError('');
@@ -722,6 +732,15 @@ export function VikasStudio({
     }
   }
 
+  /** Tapping the sketch does the same as the button under it, if there is one. */
+  function sketchTap() {
+    if (sessionPending || working) return undefined;
+    if (!session?.user) return () => void enterSignIn();
+    if (needsPayment && videoPrice && canChoosePayment && configured)
+      return buyInStudio;
+    return undefined;
+  }
+
   function sketchAction() {
     if (sessionPending || working) return null;
     if (!session?.user)
@@ -777,6 +796,34 @@ export function VikasStudio({
     }
   }
 
+  // A photo picked before the page finished loading fires no change event here.
+  useEffect(() => {
+    const early = fileInputRef.current?.files?.[0];
+    if (!early || !fileInputRef.current) return;
+    fileInputRef.current.value = '';
+    selectPhoto(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function refreshBalance() {
+    setBalanceChecked(false);
+    const refreshed = await access.refetch();
+    if (refreshed.isSuccess) setBalanceChecked(true);
+  }
+  const refreshLabel = access.isFetching ? (
+    <>
+      <LoaderCircle size={13} className="vs-spinner" />
+      {m['common.loading']()}
+    </>
+  ) : balanceChecked ? (
+    <>
+      <Check size={13} />
+      {m['vikas.studio.paid_balance']({ count: availableCredits })}
+    </>
+  ) : (
+    m['vikas.studio.refresh_balance']()
+  );
+
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(form.state.values.prompt);
@@ -825,7 +872,10 @@ export function VikasStudio({
           }}
         >
           {draftStatus && (
-            <div className="vs-draft-note" role="status">
+            <div
+              className={cn('vs-draft-note', `is-${draftStatus}`)}
+              role="status"
+            >
               <p>
                 {draftStatus === 'saved'
                   ? m['vikas.studio.draft_saved']()
@@ -847,7 +897,7 @@ export function VikasStudio({
           )}
 
           {mode === 'video' && (
-            <div className="vs-video-offer" ref={paywallRef}>
+            <div className="vs-video-offer">
               <div className="vs-video-offer-copy">
                 <strong>{m['vikas.studio.video_offer_title']()}</strong>
                 <p>
@@ -857,22 +907,6 @@ export function VikasStudio({
                 </p>
                 <RedoPromise />
               </div>
-              {videoPrice &&
-                needsPayment &&
-                canChoosePayment &&
-                !working &&
-                configured && (
-                  <button
-                    type="button"
-                    className="vs-generate"
-                    onClick={buyInStudio}
-                  >
-                    <span>
-                      {m['vikas.studio.buy_video']({ price: videoPrice })}
-                    </span>
-                    <ArrowRight size={18} />
-                  </button>
-                )}
               <div className="vs-motion-example">
                 <figure>
                   <img
@@ -970,6 +1004,12 @@ export function VikasStudio({
                 </span>
                 {!photo && <ImagePlus size={18} className="vs-upload-plus" />}
               </button>
+              {/* Native label on top: opens the picker even before scripts load. */}
+              <label
+                htmlFor="vikas-photo"
+                className="vs-tap-area"
+                aria-hidden="true"
+              />
               {photo && (
                 <button
                   type="button"
@@ -997,7 +1037,7 @@ export function VikasStudio({
                 src={photoPreview}
                 templateId={selectedTemplate?.id}
                 title={selectedTemplate?.title}
-                action={sketchAction()}
+                onTap={sketchTap()}
               />
             )}
           </div>
@@ -1027,7 +1067,22 @@ export function VikasStudio({
 
           <form.Field name="prompt">
             {(field) => (
-              <div className="vs-field">
+              <div
+                className={cn(
+                  'vs-field vs-prompt-field',
+                  !promptOpen && templateId && 'is-collapsed'
+                )}
+              >
+                <button
+                  type="button"
+                  className="vs-prompt-toggle"
+                  aria-expanded={promptOpen}
+                  aria-controls="vikas-prompt"
+                  onClick={() => setPromptOpen((open) => !open)}
+                >
+                  {m['vikas.studio.prompt_toggle']()}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
                 <div className="vs-label-row">
                   <label htmlFor="vikas-prompt">
                     {m['vikas.studio.prompt_title']()}
@@ -1076,7 +1131,7 @@ export function VikasStudio({
             )}
           </form.Field>
 
-          <div className="vs-options-row">
+          <div className={cn('vs-options-row', mustPay && 'is-unpaid')}>
             {mode === 'image' ? (
               <form.Field name="aspectRatio">
                 {(field) => (
@@ -1129,7 +1184,7 @@ export function VikasStudio({
           </div>
 
           {session?.user && access.data && (
-            <p className="vs-footer-note">
+            <p className={cn('vs-footer-note', mustPay && 'is-unpaid')}>
               {freeImage
                 ? m['vikas.studio.free_hint']()
                 : m['vikas.studio.paid_balance']({
@@ -1176,9 +1231,9 @@ export function VikasStudio({
                 type="button"
                 className="vs-copy"
                 disabled={access.isFetching}
-                onClick={() => void access.refetch()}
+                onClick={() => void refreshBalance()}
               >
-                {m['vikas.studio.refresh_balance']()}
+                {refreshLabel}
               </button>
             </div>
           )}
@@ -1214,11 +1269,7 @@ export function VikasStudio({
               <ArrowRight size={18} />
             </Link>
           ) : needsPayment && !working ? (
-            <div
-              className="vs-paywall"
-              role="status"
-              ref={mode === 'image' ? paywallRef : undefined}
-            >
+            <div className="vs-paywall" role="status" ref={paywallRef}>
               <p>
                 {mode === 'video'
                   ? m['vikas.studio.video_paywall']()
@@ -1247,17 +1298,20 @@ export function VikasStudio({
                     <ArrowRight size={18} />
                   </button>
                 )}
-              <Link href="/pricing" className="vs-text-button">
-                {m['vikas.studio.view_packs']()}
-              </Link>
-              <button
-                type="button"
-                className="vs-copy"
-                disabled={access.isFetching}
-                onClick={() => void access.refetch()}
-              >
-                {m['vikas.studio.refresh_balance']()}
-              </button>
+              <div className="vs-paywall-links">
+                {' '}
+                <Link href="/pricing" className="vs-text-button">
+                  {m['vikas.studio.view_packs']()}
+                </Link>
+                <button
+                  type="button"
+                  className="vs-copy"
+                  disabled={access.isFetching}
+                  onClick={() => void refreshBalance()}
+                >
+                  {refreshLabel}
+                </button>
+              </div>{' '}
             </div>
           ) : (
             <form.Subscribe selector={(state) => state.isSubmitting}>
@@ -1296,6 +1350,17 @@ export function VikasStudio({
             </form.Subscribe>
           )}
 
+          {mode === 'video' && mustPay && configured && !working && (
+            <div className="vs-mobile-terms">
+              {videoPrice && (
+                <p>
+                  {m['vikas.studio.video_offer_price']({ price: videoPrice })}
+                </p>
+              )}
+              <RedoPromise />
+            </div>
+          )}
+
           {error && (
             <p className="vs-error" role="alert">
               <Info size={15} />
@@ -1320,7 +1385,16 @@ export function VikasStudio({
           ) : null}
         </form>
 
-        <div className="vs-output" ref={outputRef}>
+        <div
+          className={cn(
+            'vs-output',
+            outputTab === 'preview' &&
+              !result &&
+              !generation.isPending &&
+              (history.data?.length ? 'is-idle has-history' : 'is-idle')
+          )}
+          ref={outputRef}
+        >
           <div
             className="vs-output-nav"
             role="tablist"
@@ -1544,6 +1618,7 @@ export function VikasStudio({
                   templateId={selectedTemplate?.id}
                   title={selectedTemplate?.title}
                   action={sketchAction()}
+                  onTap={sketchTap()}
                 />
               ) : (
                 <div className="vs-style-preview">
@@ -1559,6 +1634,11 @@ export function VikasStudio({
                     <Sparkles size={12} />
                     {m['vikas.studio.style_preview']()}
                   </span>
+                  <label
+                    htmlFor="vikas-photo"
+                    className="vs-tap-area"
+                    aria-hidden="true"
+                  />
                   {mode === 'video' && (
                     <span className="vs-motion-badge">
                       <Film size={14} />

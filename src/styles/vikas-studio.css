@@ -215,7 +215,14 @@
   border-radius: 5px;
   object-fit: cover;
 }
+.vs-tap-area {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+}
 .vs-photo-remove {
+  z-index: 3;
   position: absolute;
   top: 10px;
   right: 10px;
@@ -1109,25 +1116,7 @@
 .vs-photo-motion-frame:has(.vs-fx-drift) img {
   animation-name: vs-drift;
 }
-.vs-redo-promise {
-  display: flex;
-  gap: 7px;
-  align-items: flex-start;
-  margin: 10px 0 0;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.vs-redo-promise svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--primary);
-}
-.vs-redo-promise a {
-  color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
+
 @keyframes vs-push {
   from {
     transform: scale(1);
@@ -1200,5 +1189,83 @@
   .vs-photo-motion-frame img,
   .vs-fx {
     animation: none !important;
+  }
+}
+
+/* ---- Phones: photo, style, one button ---- */
+.vs-prompt-toggle,
+.vs-mobile-terms {
+  display: none;
+}
+.vs-paywall-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 18px;
+}
+.vs-paywall-links > * {
+  min-height: 44px;
+}
+@media (max-width: 767px) {
+  .vs-video-offer,
+  .vs-draft-note.is-saved,
+  .vs-options-row.is-unpaid,
+  .vs-footer-note.is-unpaid,
+  .vs-paywall > p,
+  .vs-prompt-field.is-collapsed > :not(.vs-prompt-toggle),
+  .vs-output.is-idle:not(.has-history),
+  .vs-output.is-idle .vs-preview-panel,
+  .vs-output.is-idle #vikas-preview-tab,
+  .vs-photo-motion.is-inline h3 {
+    display: none;
+  }
+  .vs-shell {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .vs-form {
+    padding: 0;
+  }
+  .vs-upload,
+  .vs-upload-target {
+    min-height: 92px;
+  }
+  .vs-upload-target {
+    padding: 10px 14px;
+  }
+  .vs-upload-target img {
+    width: 56px;
+    height: 64px;
+  }
+  .vs-prompt-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .vs-prompt-toggle[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .vs-mobile-terms {
+    display: block;
+  }
+  .vs-mobile-terms > p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .vs-mobile-terms > .vs-redo-promise {
+    margin-top: 8px;
+  }
+  .vs-photo-motion.is-inline .vs-photo-motion-frame {
+    aspect-ratio: auto;
+    height: 260px;
   }
 }

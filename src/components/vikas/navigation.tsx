@@ -52,8 +52,21 @@ export function VikasNavigation({
       setOpen(false);
       menuButton.current?.focus();
     }
+    // Page content only: the language picker renders in a portal.
+    function closeOnPageTap(event: PointerEvent) {
+      if (
+        document
+          .getElementById('main-content')
+          ?.contains(event.target as Node | null)
+      )
+        setOpen(false);
+    }
     document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOnPageTap);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOnPageTap);
+    };
   }, [open]);
   return (
     <>
@@ -62,7 +75,12 @@ export function VikasNavigation({
       </a>
       <header className="vikas-nav">
         <div className="vikas-nav-inner">
-          <Link href="/" className="vikas-brand" aria-label={brand}>
+          <Link
+            href="/"
+            className="vikas-brand"
+            aria-label={brand}
+            onClick={() => setOpen(false)}
+          >
             <img src={logo} alt="" width="33" height="33" />
             <span>{brand}</span>
           </Link>

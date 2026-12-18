@@ -223,7 +223,7 @@ html[lang='zh'] .vikas-hero h1 > span {
   height: 485px;
 }
 .vikas-portrait-main,
-.vikas-portrait-aside button {
+.vikas-portrait-aside > a {
   position: relative;
   overflow: hidden;
   background: var(--accent);
@@ -234,7 +234,7 @@ html[lang='zh'] .vikas-hero h1 > span {
   border-radius: 2px;
 }
 .vikas-portrait-main::after,
-.vikas-portrait-aside button::after,
+.vikas-portrait-aside > a::after,
 .vikas-template-image::after {
   content: '';
   position: absolute;
@@ -243,12 +243,12 @@ html[lang='zh'] .vikas-hero h1 > span {
   pointer-events: none;
 }
 .vikas-portrait-main > .vikas-artwork,
-.vikas-portrait-aside button > .vikas-artwork,
+.vikas-portrait-aside > a > .vikas-artwork,
 .vikas-template-image > .vikas-artwork {
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .vikas-portrait-main:hover > .vikas-artwork,
-.vikas-portrait-aside button:hover > .vikas-artwork,
+.vikas-portrait-aside > a:hover > .vikas-artwork,
 .vikas-template-image:hover > .vikas-artwork {
   transform: scale(1.035);
 }
@@ -289,10 +289,10 @@ html[lang='zh'] .vikas-hero h1 > span {
   gap: 12px;
   min-height: 0;
 }
-.vikas-portrait-aside button {
+.vikas-portrait-aside > a {
   min-height: 0;
 }
-.vikas-portrait-aside button > span {
+.vikas-portrait-aside > a > span {
   position: absolute;
   left: 12px;
   right: 12px;
@@ -1087,6 +1087,26 @@ html[lang='zh'] .vikas-hero h1 > span {
   flex-direction: column;
   min-width: 0;
 }
+/* The whole card acts as its buy button; people tap the price, not just the CTA. */
+.vikas-plan-card,
+.vikas-single-video-offer {
+  position: relative;
+}
+/* A transform would shrink the ::after tap area back to the button. */
+.vikas-plan-card .vikas-button:hover,
+.vikas-single-video-offer .vikas-button:hover {
+  transform: none;
+}
+.vikas-plan-card .vikas-button::after,
+.vikas-single-video-offer .vikas-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.vikas-single-video-offer a {
+  position: relative;
+  z-index: 1;
+}
 .vikas-plan-card.is-featured {
   border-color: var(--primary);
   box-shadow: inset 0 3px var(--primary);
@@ -1733,12 +1753,12 @@ html[lang='zh'] .vikas-hero h1 > span {
   .vikas-portrait-caption svg {
     width: 18px;
   }
-  .vikas-portrait-aside button > span {
+  .vikas-portrait-aside > a > span {
     font-size: 8px;
     left: 9px;
     right: 9px;
   }
-  .vikas-portrait-aside button > span svg {
+  .vikas-portrait-aside > a > span svg {
     width: 11px;
   }
   .vikas-filmstrip-caption {
@@ -2099,5 +2119,71 @@ html[lang='zh'] .vikas-hero h1 > span {
   }
   .vikas-create-heading h1 {
     font-size: 30px;
+  }
+}
+
+/* Used in the studio and on the pricing page. */
+.vs-redo-promise {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.vs-redo-promise svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary);
+}
+.vs-redo-promise a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .vikas-wide-only,
+  .vikas-create-heading .vikas-eyebrow,
+  .vikas-gallery .vikas-section-heading > .vikas-button,
+  .vikas-gallery .vikas-section-heading p,
+  .vikas-gallery-summary,
+  .vikas-gallery .vikas-search,
+  .vikas-template-index,
+  .vikas-template-card .vikas-card-caption > p,
+  .vikas-faq > div > p,
+  .vikas-footer-brand > p,
+  .vikas-credits-heading > p,
+  .vikas-pricing-rate,
+  .vs-heading-row p,
+  .vs-heading-row .vs-eyebrow {
+    display: none;
+  }
+  .vikas-section,
+  .vs-section {
+    padding: 36px 0;
+  }
+  .vikas-section h2 {
+    font-size: 26px;
+  }
+  .vikas-footer {
+    padding-top: 28px;
+  }
+  .vikas-create-page {
+    padding: 12px 0 36px;
+  }
+  .vikas-create-page .vs-section {
+    padding: 16px 0 0;
+  }
+  .vikas-footer-main {
+    gap: 24px;
+  }
+  .vikas-plan-card {
+    padding: 18px;
+  }
+  .vikas-plan-card ul {
+    gap: 8px;
+    padding: 14px 0;
   }
 }

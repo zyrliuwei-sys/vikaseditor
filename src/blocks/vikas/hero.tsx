@@ -6,13 +6,12 @@ import { trackMarketingEvent } from '@/lib/marketing-analytics';
 import { m } from '@/paraglide/messages.js';
 import { VikasArtwork } from '@/components/vikas/artwork';
 
-export function VikasHero({
-  templates,
-  onTemplate,
-}: {
-  templates: VikasTemplate[];
-  onTemplate: (template: VikasTemplate) => void;
-}) {
+export function VikasHero({ templates }: { templates: VikasTemplate[] }) {
+  // Real links, so a tap still works while the page is loading its scripts.
+  const templateLink = (template: VikasTemplate) => ({
+    href: `/create?template=${encodeURIComponent(template.id)}`,
+    'aria-label': `${template.title}: ${m['vikas.gallery.use']()}`,
+  });
   return (
     <section className="vikas-hero" aria-labelledby="vikas-hero-title">
       <div className="vikas-hero-layout">
@@ -50,10 +49,9 @@ export function VikasHero({
             <span>{m['vikas.gallery.example']()}</span>
           </div>
           <div className="vikas-contact-sheet">
-            <button
+            <Link
               className="vikas-portrait-main"
-              onClick={() => onTemplate(templates[1])}
-              aria-label={`${templates[1].title}: ${m['vikas.gallery.use']()}`}
+              {...templateLink(templates[1])}
             >
               <VikasArtwork
                 priority
@@ -64,14 +62,10 @@ export function VikasHero({
                 {m['vikas.hero.featured']()}
                 <ArrowUpRight size={22} />
               </span>
-            </button>
+            </Link>
             <div className="vikas-portrait-aside">
               {[templates[0], templates[5]].map((template) => (
-                <button
-                  key={template.id}
-                  onClick={() => onTemplate(template)}
-                  aria-label={`${template.title}: ${m['vikas.gallery.use']()}`}
-                >
+                <Link key={template.id} {...templateLink(template)}>
                   <VikasArtwork
                     index={template.artwork}
                     alt={template.description}
@@ -80,7 +74,7 @@ export function VikasHero({
                     {template.title}
                     <ArrowUpRight size={13} />
                   </span>
-                </button>
+                </Link>
               ))}
             </div>
           </div>

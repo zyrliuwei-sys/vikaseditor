@@ -99,6 +99,9 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+.vikas-template-next {
+  margin-top: 20px;
+}
 .vikas-template-occasions {
   display: grid;
   gap: 16px;
@@ -166,6 +169,10 @@
     grid-template-columns: 1fr;
     gap: 32px;
   }
+  .vikas-template-next {
+    width: 100%;
+    justify-content: center;
+  }
   .vikas-template-intro {
     margin: 20px 0 40px;
   }
@@ -199,4 +206,54 @@
 .vikas-template-editorial ul {
   list-style: disc;
   padding-left: 22px;
+}
+
+.vikas-template-more {
+  display: none;
+}
+@media (max-width: 767px) {
+  .vikas-template-intro .vikas-eyebrow,
+  .vikas-template-use-note,
+  .vikas-template-fold:not([data-open='true']),
+  .vikas-template-examples > .vikas-template-help + .vikas-template-help,
+  .vikas-template-related nav > a:nth-child(n + 5),
+  .vikas-template-related nav p {
+    display: none;
+  }
+  .vikas-template-intro {
+    margin: 8px 0 28px;
+    gap: 24px;
+  }
+  .vikas-template-intro h1 {
+    margin: 8px 0 12px;
+  }
+  .vikas-template-effect {
+    margin: 12px 0 20px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .vikas-template-reading,
+  .vikas-template-examples {
+    padding: 28px 0;
+  }
+  .vikas-template-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .vikas-template-more[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .vikas-template-example-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .vikas-template-related nav > a {
+    min-height: 0;
+    padding: 16px 30px 16px 0;
+  }
+  .vikas-template-related svg {
+    top: 16px;
+  }
 }

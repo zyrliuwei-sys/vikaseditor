@@ -13,7 +13,12 @@ export function Footer() {
   const consentEnabled = !!(
     analytics?.cookieConsentEnabled || analytics?.clarityProjectId
   );
-  const groups = [
+  const groups: {
+    title: string;
+    cookieSettings?: boolean;
+    // `wide` links point at homepage sections that phones do not show.
+    links: { href: string; label: string; wide?: boolean }[];
+  }[] = [
     {
       title: m['vikas.footer.create'](),
       links: [
@@ -25,8 +30,8 @@ export function Footer() {
       title: m['vikas.footer.explore'](),
       links: [
         { href: '/#templates', label: m['vikas.nav.templates']() },
-        { href: '/#how-it-works', label: m['vikas.nav.how']() },
-        { href: '/#guides', label: m['vikas.guides.eyebrow']() },
+        { href: '/#how-it-works', label: m['vikas.nav.how'](), wide: true },
+        { href: '/#guides', label: m['vikas.guides.eyebrow'](), wide: true },
         ...(getLocale() === 'en'
           ? [{ href: '/blog', label: m['blog.title']() }]
           : []),
@@ -61,7 +66,11 @@ export function Footer() {
           <div className="vikas-footer-column" key={group.title}>
             <h3>{group.title}</h3>
             {group.links.map((link) => (
-              <Link key={link.href} href={link.href}>
+              <Link
+                key={link.href}
+                href={link.href}
+                className={link.wide ? 'vikas-wide-only' : undefined}
+              >
                 {link.label}
               </Link>
             ))}

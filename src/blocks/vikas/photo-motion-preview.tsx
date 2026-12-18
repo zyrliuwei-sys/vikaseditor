@@ -27,12 +27,15 @@ export function PhotoMotionPreview({
   templateId,
   title,
   action,
+  onTap,
   className = '',
 }: {
   src: string;
   templateId?: string;
   title?: string;
   action?: ReactNode;
+  /** Runs when the picture itself is tapped (same step as `action`). */
+  onTap?: () => void;
   className?: string;
 }) {
   const look = (templateId && LOOKS[templateId]) || '';
@@ -48,6 +51,15 @@ export function PhotoMotionPreview({
           <Sparkles size={12} />
           {m['vikas.studio.sketch_badge']()}
         </span>
+        {onTap && (
+          <button
+            type="button"
+            className="vs-tap-area"
+            tabIndex={-1}
+            aria-hidden
+            onClick={onTap}
+          />
+        )}
       </div>
       <div className="vs-photo-motion-copy">
         <h3>

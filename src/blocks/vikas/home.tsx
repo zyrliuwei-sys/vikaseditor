@@ -81,7 +81,7 @@ export function VikasHome() {
   }
   return (
     <>
-      <VikasHero templates={templates} onTemplate={selectTemplate} />
+      <VikasHero templates={templates} />
       <div ref={studioRef}>
         <Suspense fallback={<StudioPlaceholder />}>
           {studioVisible ? (

@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import type { VikasTemplate } from '@/types/vikas';
-import { ArrowLeft, ArrowUpRight, Check, Copy } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Copy,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Link } from '@/core/i18n/navigation';
@@ -34,12 +40,19 @@ export function VikasTemplatePage({
 }) {
   const [copiedPrompt, setCopiedPrompt] = useState<string | null>(null);
   const copied = copiedPrompt === prompt;
+  const [moreOpen, setMoreOpen] = useState(false);
   const images = templateExamples(page);
+  const createHref = `/create?template=${encodeURIComponent(template.id)}`;
+  const trackUse = () =>
+    trackMarketingEvent('template_cta_clicked', {
+      template: template.id,
+      media: template.mediaType,
+    });
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
+      // The button label confirms the copy; a toast would cover the mobile nav.
       setCopiedPrompt(prompt);
-      toast.success(m['vikas.gallery.copied']());
     } catch {
       toast.error(m['vikas.gallery.copy_failed']());
     }
@@ -58,19 +71,10 @@ export function VikasTemplatePage({
             <p className="vikas-template-help">{EDITING_BY_VIKAS_NOTE}</p>
           )}
           <p className="vikas-template-effect">{copy.effect}</p>
-          <Link
-            href={`/create?template=${encodeURIComponent(template.id)}`}
-            className="vikas-button"
-            onClick={() =>
-              trackMarketingEvent('template_cta_clicked', {
-                template: template.id,
-                media: template.mediaType,
-              })
-            }
-          >
+          <Link href={createHref} className="vikas-button" onClick={trackUse}>
             {m['vikas.template_page.use']()} <ArrowUpRight size={17} />
           </Link>
-          <p className="vikas-template-help">
+          <p className="vikas-template-help vikas-template-use-note">
             {m['vikas.template_page.use_note']()}
           </p>
           <p className="vikas-template-availability">
@@ -78,17 +82,23 @@ export function VikasTemplatePage({
           </p>
         </header>
         <figure>
-          <img
-            src={images[0]}
-            alt={
-              copy.seo
-                ? `${copy.seo.name} AI photo edit by vikas style example 1`
-                : copy.captions[0]
-            }
-            width={512}
-            height={512}
-            fetchPriority="high"
-          />
+          <Link
+            href={createHref}
+            onClick={trackUse}
+            aria-label={m['vikas.template_page.make_video']()}
+          >
+            <img
+              src={images[0]}
+              alt={
+                copy.seo
+                  ? `${copy.seo.name} AI photo edit by vikas style example 1`
+                  : copy.captions[0]
+              }
+              width={512}
+              height={512}
+              fetchPriority="high"
+            />
+          </Link>
           <figcaption>{copy.captions[0]}</figcaption>
         </figure>
       </div>
@@ -114,17 +124,37 @@ export function VikasTemplatePage({
               </span>
             </button>
           </div>
-          {copy.editorial && (
-            <p className="vikas-template-help">{copy.editorial.introduction}</p>
-          )}
           <blockquote className="vikas-template-prompt" lang="en">
             {prompt}
           </blockquote>
+          <Link
+            href={createHref}
+            className="vikas-button vikas-template-next"
+            onClick={trackUse}
+          >
+            {m['vikas.template_page.make_video']()} <ArrowUpRight size={17} />
+          </Link>
+          {copy.editorial && (
+            <p className="vikas-template-help">{copy.editorial.introduction}</p>
+          )}
           <p className="vikas-template-help">
             {m['vikas.template_page.prompt_note']()}
           </p>
         </section>
-        <section aria-labelledby="template-occasions-title">
+        <button
+          type="button"
+          className="vikas-button-secondary vikas-template-more"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          {m['vikas.template_page.more']()}
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+        <section
+          className="vikas-template-fold"
+          data-open={moreOpen}
+          aria-labelledby="template-occasions-title"
+        >
           <h2 id="template-occasions-title">
             {m['vikas.template_page.occasions_title']()}
           </h2>
@@ -137,7 +167,10 @@ export function VikasTemplatePage({
       </div>
 
       {copy.editorial && (
-        <div className="vikas-template-editorial">
+        <div
+          className="vikas-template-editorial vikas-template-fold"
+          data-open={moreOpen}
+        >
           <section aria-labelledby="template-look-title">
             <h2 id="template-look-title">What this look changes</h2>
             {copy.editorial.changes.map((paragraph) => (
@@ -179,18 +212,24 @@ export function VikasTemplatePage({
         <div className="vikas-template-example-grid">
           {images.slice(1).map((src, index) => (
             <figure key={src}>
-              <img
-                src={src}
-                alt={
-                  copy.seo
-                    ? `${copy.seo.name} AI photo edit by vikas style example ${index + 2}`
-                    : copy.captions[index + 1]
-                }
-                width={1024}
-                height={1024}
-                loading="lazy"
-                decoding="async"
-              />
+              <Link
+                href={createHref}
+                onClick={trackUse}
+                aria-label={m['vikas.template_page.make_video']()}
+              >
+                <img
+                  src={src}
+                  alt={
+                    copy.seo
+                      ? `${copy.seo.name} AI photo edit by vikas style example ${index + 2}`
+                      : copy.captions[index + 1]
+                  }
+                  width={1024}
+                  height={1024}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </Link>
               <figcaption>{copy.captions[index + 1]}</figcaption>
             </figure>
           ))}

@@ -112,6 +112,7 @@ export function VikasStudio({
   const [balanceChecked, setBalanceChecked] = useState(false);
   // Phones only: the template prompt stays folded until someone wants to edit it.
   const [promptOpen, setPromptOpen] = useState(false);
+  const pickedTemplate = useRef(selection.picked ? selection.templateId : null);
   const [selectedTask, setSelectedTask] = useState<GenerationResult | null>(
     null
   );
@@ -452,8 +453,15 @@ export function VikasStudio({
         if (canceled || draftEdited.current) return;
         if (draft) {
           setMode(draft.mode);
-          setTemplateId(draft.templateId);
-          form.setFieldValue('prompt', draft.prompt);
+          // Keep a template the visitor just picked; the draft still brings
+          // back the photo.
+          if (
+            !pickedTemplate.current ||
+            pickedTemplate.current === draft.templateId
+          ) {
+            setTemplateId(draft.templateId);
+            form.setFieldValue('prompt', draft.prompt);
+          }
           form.setFieldValue('aspectRatio', draft.aspectRatio);
           setPhoto(draft.photo);
           if (draft.photoMissing)

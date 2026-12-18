@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { MediaMode, StudioSelection, VikasTemplate } from '@/types/vikas';
 
+import { Link } from '@/core/i18n/navigation';
 import { m } from '@/paraglide/messages.js';
 import {
   VikasIntroduction,
@@ -25,26 +26,8 @@ export function VikasHome() {
   const templates = getVikasTemplates();
   const [studioVisible, setStudioVisible] = useState(false);
   const studioRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (
-      window.location.hash === '#studio' ||
-      !('IntersectionObserver' in window)
-    ) {
-      setStudioVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setStudioVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '600px' }
-    );
-    if (studioRef.current) observer.observe(studioRef.current);
-    return () => observer.disconnect();
-  }, []);
+  // The studio sits right under the hero: load it as soon as the page is live.
+  useEffect(() => setStudioVisible(true), []);
   const [selection, setSelection] = useState<StudioSelection>({
     mode: 'video',
     templateId: templates[0].id,
@@ -53,8 +36,9 @@ export function VikasHome() {
   function revealStudio() {
     setStudioVisible(true);
     requestAnimationFrame(() => {
-      const studio = document.getElementById('studio');
-      studio?.scrollIntoView({
+      // The wrapper, not #studio: that element is swapped when the lazy studio
+      // loads, which would cancel the scroll halfway.
+      studioRef.current?.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'instant'
           : 'smooth',
@@ -74,6 +58,7 @@ export function VikasHome() {
     setSelection((s) => ({
       mode: template.mediaType,
       templateId: template.id,
+      picked: true,
       prompt: template.prompt,
       revision: s.revision + 1,
     }));
@@ -81,13 +66,13 @@ export function VikasHome() {
   }
   return (
     <>
-      <VikasHero templates={templates} />
-      <div ref={studioRef}>
+      <VikasHero templates={templates} onTemplate={selectTemplate} />
+      <div ref={studioRef} className="vikas-home-studio">
         <Suspense fallback={<StudioPlaceholder />}>
           {studioVisible ? (
             <VikasStudio templates={templates} selection={selection} />
           ) : (
-            <StudioPlaceholder onOpen={() => setStudioVisible(true)} />
+            <StudioPlaceholder />
           )}
         </Suspense>
       </div>
@@ -103,18 +88,15 @@ export function VikasHome() {
   );
 }
 
-function StudioPlaceholder({ onOpen }: { onOpen?: () => void }) {
+function StudioPlaceholder() {
   return (
     <section id="studio" className="vikas-studio-placeholder">
       <h2>{m['vikas.studio.title']()}</h2>
       <p>{m['vikas.studio.subtitle']()}</p>
-      {onOpen ? (
-        <button type="button" className="vikas-button" onClick={onOpen}>
-          {m['vikas.nav.start']()}
-        </button>
-      ) : (
-        <p role="status">{m['common.loading']()}</p>
-      )}
+      {/* A real link: it works before the scripts have loaded. */}
+      <Link href="/create/video" className="vikas-button">
+        {m['vikas.nav.start']()}
+      </Link>
     </section>
   );
 }

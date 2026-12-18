@@ -53,6 +53,7 @@ export function VikasCreate({
         selection={{
           mode,
           templateId: template.id,
+          picked: template.id === templateId,
           revision: templates.findIndex((item) => item.id === template.id),
         }}
       />

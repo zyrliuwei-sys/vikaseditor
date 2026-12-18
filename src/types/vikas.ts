@@ -14,6 +14,8 @@ export interface VikasTemplate {
 }
 
 export interface StudioSelection {
+  /** The visitor picked this template, so a saved draft must not replace it. */
+  picked?: boolean;
   mode: MediaMode;
   templateId?: string;
   prompt?: string;

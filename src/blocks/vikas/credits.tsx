@@ -10,6 +10,7 @@ import { trackMarketingEvent } from '@/lib/marketing-analytics';
 import { formatStudioPrice, studioPlanPrice } from '@/lib/studio-payment';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
+import { useBuyIntent } from '@/hooks/use-buy-intent';
 import { useStudioCheckout } from '@/hooks/use-studio-checkout';
 import { VikasArtwork } from '@/components/vikas/artwork';
 import { VikasPricingCards } from '@/components/vikas/pricing-cards';
@@ -48,19 +49,35 @@ export function VikasCredits() {
     trackMarketingEvent('pricing_viewed');
   }, []);
 
+  function findPlan(id: string) {
+    return id === videoOffer?.productId
+      ? videoOffer
+      : plans.data?.products.find((p) => p.productId === id);
+  }
+
+  const [buyIntent, clearBuyIntent] = useBuyIntent();
+  useEffect(() => {
+    // Right after sign-in the session can still be empty: wait, do not give up.
+    if (!buyIntent || !session?.user || plans.isPending) return;
+    clearBuyIntent();
+    const plan = findPlan(buyIntent);
+    if (!plan) return;
+    if (plan.type === 'subscription') setBilling('subscription');
+    payment.choose(plan);
+  });
+
   function buy(id: string) {
     trackMarketingEvent('purchase_cta_clicked', {
       source: 'pricing',
       product: id,
     });
     if (!session?.user) {
-      router.push('/sign-in?callbackUrl=%2Fpricing');
+      router.push(
+        `/sign-in?callbackUrl=${encodeURIComponent(`/pricing?buy=${id}`)}`
+      );
       return;
     }
-    const plan =
-      id === videoOffer?.productId
-        ? videoOffer
-        : plans.data?.products.find((p) => p.productId === id);
+    const plan = findPlan(id);
     if (!plan) return;
     payment.choose(plan);
   }
@@ -176,7 +193,12 @@ export function VikasCredits() {
               button: !plans.data.providers.length
                 ? m['vikas.pricing.unavailable_button']()
                 : !session?.user
-                  ? m['vikas.pricing.sign_in']()
+                  ? m['vikas.studio.continue_price']({
+                      price: formatStudioPrice(
+                        studioPlanPrice(p, plans.data),
+                        getLocale()
+                      ),
+                    })
                   : billing === 'subscription'
                     ? m['vikas.pricing.subscribe']()
                     : m['vikas.pricing.buy'](),

@@ -6,6 +6,18 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 3000
+    },
+    {
+      "name": "dev-isolated",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DATABASE_PROVIDER=sqlite",
+        "DATABASE_URL=file:data/preview-test.db",
+        "DATABASE_D1_REMOTE=false",
+        "pnpm",
+        "dev"
+      ],
+      "port": 3000
     }
   ]
 }

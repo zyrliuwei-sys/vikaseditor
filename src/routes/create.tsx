@@ -17,6 +17,8 @@ export const Route = createFileRoute('/create')({
     TEMPLATE_PAGES.some((item) => item.id === search.template)
       ? { template: search.template }
       : {}),
+    // Set on the way back from sign-in; see useBuyIntent.
+    ...(search.buy ? { buy: String(search.buy) } : {}),
   }),
   loader: () => ({ locale: getLocale() }),
   head: ({ loaderData }) => {

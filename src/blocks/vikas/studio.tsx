@@ -43,6 +43,7 @@ import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
+import { useBuyIntent } from '@/hooks/use-buy-intent';
 import { useStudioCheckout } from '@/hooks/use-studio-checkout';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -359,6 +360,10 @@ export function VikasStudio({
   const workspaceSearch = pathname === '/create' ? `mode=${mode}&` : '';
   const returnPath = `${pathname}${pathname === '/create' ? `?mode=${mode}` : ''}#studio`;
   const signInUrl = `/sign-in?callbackUrl=${encodeURIComponent(returnPath)}`;
+  // Comes back with the payment dialog open, so nobody has to press buy twice.
+  const buySignInUrl = `/sign-in?callbackUrl=${encodeURIComponent(
+    `${pathname}?${pathname === '/create' ? `mode=${mode}&` : ''}buy=video#studio`
+  )}`;
   const payment = useStudioCheckout({
     source: 'studio',
     redirect: `${pathname}?${workspaceSearch}checkout=return#studio`,
@@ -377,6 +382,21 @@ export function VikasStudio({
       true
     );
   const canChoosePayment = Boolean(payment.plans.data?.providers.length);
+  const signInLabel =
+    videoPrice && canChoosePayment
+      ? m['vikas.studio.continue_price']({ price: videoPrice })
+      : m['vikas.studio.sign_in_generate']();
+  const [buyIntent, clearBuyIntent] = useBuyIntent();
+  useEffect(() => {
+    // Right after sign-in the session can still be empty: wait, do not give up.
+    if (!buyIntent || !session?.user) return;
+    // Wait for the restored photo, balance and prices before deciding.
+    if (!draftReady || !access.data || !payment.plans.data || !configured)
+      return;
+    clearBuyIntent();
+    if (needsPayment && videoOffer && canChoosePayment)
+      payment.choose(videoOffer);
+  });
   const priorityPurchaseLabel =
     canChoosePayment && imageOffer
       ? m['vikas.studio.wait_buy']({
@@ -758,7 +778,7 @@ export function VikasStudio({
           className="vs-generate"
           onClick={() => void enterSignIn()}
         >
-          <span>{m['vikas.studio.sketch_sign_in']()}</span>
+          <span>{signInLabel}</span>
           <ArrowRight size={18} />
         </button>
       );
@@ -778,7 +798,7 @@ export function VikasStudio({
   async function enterSignIn() {
     trackMarketingEvent('auth_prompt_clicked', { mode });
     await saveDraft(draftScope, mode, templateId, photo, draftValues);
-    router.push(signInUrl);
+    router.push(buySignInUrl);
   }
 
   function buyInStudio() {
@@ -1258,7 +1278,7 @@ export function VikasStudio({
             </Button>
           ) : !sessionPending && !session?.user ? (
             <Link
-              href={signInUrl}
+              href={buySignInUrl}
               className="vs-generate"
               onClick={(event) => {
                 if (
@@ -1273,7 +1293,7 @@ export function VikasStudio({
                 void enterSignIn();
               }}
             >
-              <span>{m['vikas.studio.sign_in_generate']()}</span>
+              <span>{signInLabel}</span>
               <ArrowRight size={18} />
             </Link>
           ) : needsPayment && !working ? (
@@ -1365,6 +1385,7 @@ export function VikasStudio({
                   {m['vikas.studio.video_offer_price']({ price: videoPrice })}
                 </p>
               )}
+              {!session?.user && <p>{m['vikas.studio.sign_in_first']()}</p>}
               <RedoPromise />
             </div>
           )}

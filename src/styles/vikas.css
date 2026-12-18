@@ -1996,7 +1996,7 @@ html[lang='zh'] .vikas-hero h1 > span {
 }
 
 @media (max-width: 640px) {
-  .vikas-wide-only,
+  .vikas-footer-column .vikas-wide-only,
   .vikas-create-heading .vikas-eyebrow,
   .vikas-gallery .vikas-section-heading > .vikas-button,
   .vikas-gallery .vikas-section-heading p,
